@@ -218,6 +218,7 @@
 
     /* Middle row: Line chart + Cleveland dot plot */
     .middle-charts {
+      align-items: start;
       grid-column: 1 / -1;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -460,7 +461,7 @@
           Etiam efficitur pellentesque est, ac aliquam lectus molestie id. In lobortis ipsum nec egestas fermentum. In nec justo ac magna vehicula feugiat vehicula eu libero. In nec posuere massa.
         </p>
         <div class="description-highlight">
-          <strong>Methodological Note:</strong> All metrics in the Cleveland Dot Plot are normalized on a 0–100 percentile scale across EU member states to allow direct visual comparison across different units.
+          <strong>Methodological Note:</strong> All metrics in the Cleveland Dot Plot are normalized on a 0–100 percentile scale across available EU member states in the selected year. The 50 line marks the middle percentile rank, not an arithmetic EU average. Missing observations are omitted.
         </div>
       </div>
     </div>
@@ -472,37 +473,8 @@
   <div class="middle-charts">
     <!-- Trend line chart across time (2008–2024) -->
     <section class="card">
-      <div class="card-title">Line Chart of Given Trend (2008 – 2024)</div>
-      <svg id="trend-svg" width="100%" height="230" viewBox="0 0 500 230">
-        <line class="grid-line" x1="45" y1="35" x2="440" y2="35"/>
-        <line class="grid-line" x1="45" y1="85" x2="440" y2="85"/>
-        <line class="grid-line" x1="45" y1="135" x2="440" y2="135"/>
-        <line class="axis-line" x1="45" y1="185" x2="440" y2="185"/>
-        <line class="axis-line" x1="45" y1="25" x2="45" y2="185"/>
-
-        <text class="axis-label" x="45" y="205">2008</text>
-        <text class="axis-label" x="145" y="205">2012</text>
-        <text class="axis-label" x="245" y="205">2016</text>
-        <text class="axis-label" x="345" y="205">2020</text>
-        <text class="axis-label" x="425" y="205">2024</text>
-
-        <polyline class="line-series" stroke="var(--accent-blue)"
-          points="45,120 105,85 165,110 235,130 305,115 375,105 435,95"/>
-        <circle cx="435" cy="95" r="4" fill="var(--accent-blue)"/>
-        <text x="442" y="99" fill="var(--accent-blue)" font-size="11" font-weight="600">Germany</text>
-
-        <polyline class="line-series" stroke="var(--accent-red)"
-          points="45,80 105,100 165,115 235,90 305,140 375,160 435,170"/>
-        <circle cx="235" cy="90" r="4.5" fill="var(--accent-red)"/>
-        <circle cx="435" cy="170" r="4" fill="var(--accent-red)"/>
-        <text x="442" y="174" fill="var(--accent-red)" font-size="11" font-weight="600">France</text>
-
-        <g transform="translate(215, 42)">
-          <rect x="0" y="0" width="105" height="34" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1"/>
-          <text x="8" y="13" fill="#94a3b8" font-size="9.5">2016 Peak</text>
-          <text x="8" y="26" fill="#f1f5f9" font-size="10.5" font-weight="bold">France: 242.5</text>
-        </g>
-      </svg>
+      <div class="card-title">Crime &amp; Socioeconomic Trends (2008 – 2024)</div>
+      <svg id="trend-svg" width="100%" height="248" viewBox="0 0 500 248"></svg>
     </section>
 
     <!-- Cleveland Dot Plot (Normalized comparison across metrics) -->
@@ -6858,8 +6830,7 @@ function toggleCountrySelection(iso3, label, event) {
   syncMapSelectionClasses();
 
   // You can add graph updates here:
-  // updateTrendChart(uiState.selectedCountries);
-  // updateClevelandPlot(uiState.selectedCountries);
+  updateFareyaCharts();
   // renderScatterplot();
 }
   function updateMapColors() {
@@ -6899,6 +6870,7 @@ function toggleCountrySelection(iso3, label, event) {
         : `Choropleth Map (${uiState.year}): ${uiState.crimeCategory}${outlierSuffix}`
     );
     syncMapSelectionClasses();
+    updateFareyaCharts();
   }
 
   d3.json("https://raw.githubusercontent.com/leakyMirror/map-of-europe/master/TopoJSON/europe.topojson")
@@ -7024,93 +6996,103 @@ function toggleCountrySelection(iso3, label, event) {
   });
 
   // ============================================================================
-  // STEP 4: CLEVELAND DOT PLOT (Dumbbell Plot with Vertical Dashed EU Average Line)
-  // ============================================================================
-  const clevelandSvg = d3.select("#cleveland-svg");
-  const clevelandMetrics = [
-    { label: "GDP",           deu: 76, fra: 68, eu: 50 },
-    { label: "Education",     deu: 55, fra: 66, eu: 50 },
-    { label: "Unemployment",  deu: 32, fra: 54, eu: 50 },
-    { label: "Poverty",       deu: 42, fra: 49, eu: 50 },
-    { label: "Crime category",deu: 58, fra: 68, eu: 50 }
+  // STEP 4: Fareya — linked trend charts and percentile comparison
+  const chartMetrics = [
+    {key:'crime_rate', label:'Crime rate', unit:'per 100,000'},
+    {key:'pps', label:'GDP per capita', unit:'PPS'},
+    {key:'education', label:'Education', unit:'%'},
+    {key:'unemployment', label:'Unemployment', unit:'%'},
+    {key:'poverty', label:'Poverty', unit:'%'}
   ];
-
-  const xCleve = d3.scaleLinear().domain([0, 100]).range([120, 465]);
-  const yCleve = d3.scalePoint()
-    .domain(clevelandMetrics.map(d => d.label))
-    .range([42, 175])
-    .padding(0.45);
-
-  clevelandSvg.append("line")
-    .attr("class", "axis-line")
-    .attr("x1", 120).attr("y1", 195)
-    .attr("x2", 465).attr("y2", 195);
-
-  [0, 50, 100].forEach(tick => {
-    clevelandSvg.append("text")
-      .attr("class", "axis-label")
-      .attr("x", xCleve(tick))
-      .attr("y", 212)
-      .attr("text-anchor", "middle")
-      .text(tick);
+  const chartYears = d3.range(2008, 2025);
+  const chartColors = ['#38bdf8','#facc15','#cc79a7','#4ade80'];
+  const chartDashes = [null,'7 3','2 3','9 3 2 3'];
+  const chartSymbols = [d3.symbolCircle,d3.symbolSquare,d3.symbolDiamond,d3.symbolTriangle];
+  const chartNames = new Map(crimeRecords.map(r => [r.iso3,r.geo]));
+  const chartCrimeIndex = new Map(crimeRecords.map(r => [JSON.stringify([r.iso3,r.year,r.crime_category]),r]));
+  const chartSocIndex = new Map();
+  crimeRecords.forEach(r => {
+    const k = `${r.iso3}:${r.year}`;
+    if (!chartSocIndex.has(k)) chartSocIndex.set(k,{});
+    const obj = chartSocIndex.get(k);
+    chartMetrics.slice(1).forEach(m => {if (Number.isFinite(r[m.key]) && !Number.isFinite(obj[m.key])) obj[m.key]=r[m.key];});
   });
-
-  const cleveRows = clevelandSvg.selectAll(".cleve-row")
-    .data(clevelandMetrics)
-    .enter()
-    .append("g")
-    .attr("transform", d => `translate(0, ${yCleve(d.label)})`);
-
-  cleveRows.append("line")
-    .attr("x1", 120).attr("y1", 0)
-    .attr("x2", 465).attr("y2", 0)
-    .attr("stroke", "#222f4c")
-    .attr("stroke-width", 1.5);
-
-  cleveRows.append("line")
-    .attr("x1", d => xCleve(Math.min(d.deu, d.fra)))
-    .attr("x2", d => xCleve(Math.max(d.deu, d.fra)))
-    .attr("y1", 0).attr("y2", 0)
-    .attr("stroke", "#475569")
-    .attr("stroke-width", 2);
-
-  cleveRows.append("text")
-    .attr("class", "axis-label")
-    .attr("x", 105)
-    .attr("y", 4)
-    .attr("text-anchor", "end")
-    .text(d => d.label);
-
-  clevelandSvg.append("line")
-    .attr("x1", xCleve(50))
-    .attr("x2", xCleve(50))
-    .attr("y1", 16)
-    .attr("y2", 195)
-    .attr("stroke", "#94a3b8")
-    .attr("stroke-width", 1.4)
-    .attr("stroke-dasharray", "4 4");
-
-  cleveRows.append("circle")
-    .attr("cx", d => xCleve(d.deu))
-    .attr("cy", 0)
-    .attr("r", 5)
-    .attr("fill", "var(--accent-blue)");
-
-  cleveRows.append("rect")
-    .attr("x", d => xCleve(d.fra) - 4.5)
-    .attr("y", -4.5)
-    .attr("width", 9)
-    .attr("height", 9)
-    .attr("rx", 2)
-    .attr("fill", "var(--accent-red)");
-
-  const cleveLegend = clevelandSvg.append("g").attr("transform", "translate(145, 224)");
-  cleveLegend.append("circle").attr("cx", 0).attr("cy", -4).attr("r", 4).attr("fill", "var(--accent-blue)");
-  cleveLegend.append("text").attr("x", 8).attr("y", 0).attr("fill", "var(--accent-blue)").attr("font-size", "11px").text("Germany");
-  cleveLegend.append("rect").attr("x", 80).attr("y", -8).attr("width", 8).attr("height", 8).attr("rx", 2).attr("fill", "var(--accent-red)");
-  cleveLegend.append("text").attr("x", 93).attr("y", 0).attr("fill", "var(--accent-red)").attr("font-size", "11px").text("France");
-  cleveLegend.append("line").attr("x1", 155).attr("x2", 175).attr("y1", -4).attr("y2", -4).attr("stroke", "#94a3b8").attr("stroke-width", 1.4).attr("stroke-dasharray", "3 3");
-  cleveLegend.append("text").attr("x", 181).attr("y", 0).attr("fill", "#94a3b8").attr("font-size", "11px").text("EU average");
+  const chartISO2to3 = {"AT": "AUT", "BE": "BEL", "BG": "BGR", "HR": "HRV", "CY": "CYP", "CZ": "CZE", "DK": "DNK", "EE": "EST", "FI": "FIN", "FR": "FRA", "DE": "DEU", "GR": "GRC", "EL": "GRC", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LV": "LVA", "LT": "LTU", "LU": "LUX", "MT": "MLT", "NL": "NLD", "PL": "POL", "PT": "PRT", "RO": "ROU", "SK": "SVK", "SI": "SVN", "ES": "ESP", "SE": "SWE"};
+  function chartCountryCode(code) { return chartISO2to3[code] || code; }
+  function chartValue(code,year,key) {
+    code = chartCountryCode(code);
+    return key === 'crime_rate' ? chartCrimeIndex.get(JSON.stringify([code,year,uiState.crimeCategory]))?.crime_rate : chartSocIndex.get(`${code}:${year}`)?.[key];
+  }
+  function chartTooltip(selection, describe) {
+    selection.on('mouseenter', (event,d) => tooltip.style('display','block').text(describe(d)))
+      .on('mousemove', event => tooltip.style('left',`${event.pageX+12}px`).style('top',`${event.pageY-28}px`))
+      .on('mouseleave', () => tooltip.style('display','none'));
+  }
+  function chartText(g,x,y,text,anchor='start') {
+    return g.append('text').attr('x',x).attr('y',y).attr('text-anchor',anchor).attr('fill','#94a3b8').attr('font-size',11).text(text);
+  }
+  function chartLegend(svg,codes,y) {
+    codes.forEach((code,i) => {
+      const g=svg.append('g').attr('transform',`translate(${65+i*108},${y})`);
+      g.append('path').attr('d',d3.symbol().type(chartSymbols[i]).size(48)()).attr('fill',chartColors[i]);
+      chartText(g,9,4,chartNames.get(chartCountryCode(code)) || chartCountryCode(code));
+    });
+  }
+  function updateTrendChart(codes=uiState.selectedCountries) {
+    const svg=d3.select('#trend-svg'); svg.selectAll('*').remove();
+    const metrics=[chartMetrics[0], ...(isBivariateMode ? chartMetrics.filter(m=>m.key===uiState.factorKey) : [])];
+    const height=metrics.length*220+28;
+    svg.attr('viewBox',`0 0 500 ${height}`).attr('height',height);
+    if (!codes.length) {chartText(svg,250,110,'Select up to four countries on the map.','middle');return;}
+    metrics.forEach((m,j)=>{
+      const g=svg.append('g').attr('transform',`translate(0,${j*220})`);
+      const series=codes.map((code,i)=>({code,i,points:chartYears.map(year=>({year,value:chartValue(code,year,m.key),code}))}));
+      const vals=series.flatMap(s=>s.points.map(p=>p.value)).filter(Number.isFinite);
+      chartText(g,60,15,`${m.key==='crime_rate'?uiState.crimeCategory:m.label} (${m.unit})`);
+      if (!vals.length) {chartText(g,250,100,'No available observations','middle');return;}
+      const x=d3.scaleLinear().domain([2008,2024]).range([60,475]);
+      const y=d3.scaleLinear().domain([Math.min(0,d3.min(vals)),Math.max(1,d3.max(vals))]).nice().range([180,32]);
+      g.append('g').attr('transform','translate(60,0)').attr('color','#94a3b8').call(d3.axisLeft(y).ticks(5).tickFormat(v => Math.abs(v) >= 1000 ? d3.format('~s')(v) : d3.format('.4~f')(v)));
+      g.append('g').attr('transform','translate(0,180)').attr('color','#94a3b8').call(d3.axisBottom(x).tickValues([2008,2012,2016,2020,2024]).tickFormat(d3.format('d')));
+      g.append('line').attr('x1',x(uiState.year)).attr('x2',x(uiState.year)).attr('y1',32).attr('y2',180).attr('stroke','#94a3b8').attr('stroke-dasharray','3 4');
+      series.forEach(s=>{
+        g.append('path').datum(s.points).attr('fill','none').attr('stroke',chartColors[s.i]).attr('stroke-width',2).attr('stroke-dasharray',chartDashes[s.i]).attr('d',d3.line().defined(p=>Number.isFinite(p.value)).x(p=>x(p.year)).y(p=>y(p.value)));
+        const dots=g.append('g').selectAll('path').data(s.points.filter(p=>Number.isFinite(p.value))).join('path').attr('transform',p=>`translate(${x(p.year)},${y(p.value)})`).attr('d',d3.symbol().type(chartSymbols[s.i]).size(35)).attr('fill',chartColors[s.i]);
+        chartTooltip(dots,p=>`${chartNames.get(chartCountryCode(p.code))||p.code} | ${p.year} | ${d3.format(',.2~f')(p.value)} ${m.unit}`);
+      });
+    });
+    chartLegend(svg,codes,height-12);
+  }
+  function chartPercentile(value,values) {
+    if (!Number.isFinite(value)||!values.length) return NaN;
+    if (values.length===1) return 50;
+    const lower=values.filter(v=>v<value).length, equal=values.filter(v=>v===value).length;
+    return 100*(lower+(equal-1)/2)/(values.length-1);
+  }
+  function updateClevelandPlot(codes=uiState.selectedCountries) {
+    const svg=d3.select('#cleveland-svg');svg.selectAll('*').remove();
+    svg.attr('viewBox','0 0 500 270').attr('height',270);
+    chartText(svg,12,15,`${uiState.year} • ${uiState.crimeCategory}`);
+    if (!codes.length) {chartText(svg,250,120,'Select up to four countries on the map.','middle');return;}
+    const x=d3.scaleLinear().domain([0,100]).range([125,465]);
+    svg.append('g').attr('transform','translate(0,220)').attr('color','#94a3b8').call(d3.axisBottom(x).tickValues([0,25,50,75,100]));
+    svg.append('line').attr('x1',x(50)).attr('x2',x(50)).attr('y1',25).attr('y2',220).attr('stroke','#94a3b8').attr('stroke-dasharray','4 4');
+    chartMetrics.forEach((m,j)=>{
+      const y=40+j*39;
+      chartText(svg,115,y+4,m.label,'end');
+      svg.append('line').attr('x1',125).attr('x2',465).attr('y1',y).attr('y2',y).attr('stroke','#334155');
+      const values=[...chartNames.keys()].map(c=>chartValue(c,uiState.year,m.key)).filter(Number.isFinite);
+      const dots=codes.map((code,i)=>{const value=chartValue(code,uiState.year,m.key);return {code,i,value,pct:chartPercentile(value,values)};}).filter(d=>Number.isFinite(d.pct));
+      const marks=svg.append('g').selectAll('path').data(dots).join('path').attr('transform',d=>`translate(${x(d.pct)},${y+(d.i-(codes.length-1)/2)*8})`).attr('d',d=>d3.symbol().type(chartSymbols[d.i]).size(65)()).attr('fill',d=>chartColors[d.i]);
+      chartTooltip(marks,d=>`${chartNames.get(chartCountryCode(d.code))||d.code} | ${m.label}: ${d3.format(',.2~f')(d.value)} ${m.unit} | Percentile: ${d.pct.toFixed(1)} (n=${values.length})`);
+      const missing=codes.filter(c=>!Number.isFinite(chartValue(c,uiState.year,m.key)));
+      if(missing.length) chartText(svg,125,y+17,`Missing: ${missing.join(', ')}`);
+    });
+    chartText(svg,295,246,'Percentile rank (50 = middle rank)','middle');
+    chartLegend(svg,codes,263);
+  }
+  function updateFareyaCharts(){tooltip.style('display','none');updateTrendChart();updateClevelandPlot();}
+  updateFareyaCharts();
 
   // ============================================================================
   // STEP 5: BOTTOM SCATTERPLOT WITH REAL R² & FACTOR-AWARE OUTLIERS
