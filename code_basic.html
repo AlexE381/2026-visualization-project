@@ -7365,8 +7365,7 @@
     const svg = d3.select('#cleveland-svg');
     svg.selectAll('*').remove();
 
-    const axisY = 178;
-    const height = 212;
+    const height = 350;
     svg.attr('viewBox', `0 0 500 ${height}`).attr('height', height);
     chartText(svg, 12, 15, `${uiState.year} • ${uiState.crimeCategory}`);
 
@@ -7378,26 +7377,27 @@
 
     const x = d3.scaleLinear().domain([0, 100]).range([125, 465]);
 
-    svg.append('g')
-      .attr('transform', `translate(0,${axisY})`)
-      .attr('color', '#94a3b8')
-      .call(d3.axisBottom(x).tickValues([0, 25, 50, 75, 100]));
-
-    svg.append('line')
-      .attr('x1', x(50))
-      .attr('x2', x(50))
-      .attr('y1', 24)
-      .attr('y2', axisY)
-      .attr('stroke', '#94a3b8')
-      .attr('stroke-dasharray', '4 4');
+    const reverseX = d3.scaleLinear().domain([100, 0]).range([125, 465]);
+    chartText(svg, 125, 35, 'Less favorable');
+    chartText(svg, 465, 35, 'More favorable →', 'end');
+    chartText(svg, 12, 55, 'Positive indicators · higher values preferred');
+    chartText(svg, 12, 176, 'Negative indicators · lower values preferred');
+    [[x, 78, 151], [reverseX, 199, 313]].forEach(([scale, top, bottom]) => {
+      svg.append('g').attr('transform', `translate(0,${top})`)
+        .attr('color', '#94a3b8').call(d3.axisTop(scale).tickValues([0,25,50,75,100]));
+      svg.append('line').attr('x1', x(50)).attr('x2', x(50))
+        .attr('y1', top).attr('y2', bottom).attr('stroke', '#94a3b8').attr('stroke-dasharray', '4 4');
+    });
 
     const candidateCodes = Array.from(new Set([
       ...chartNames.keys(),
       ...codes.map(chartCountryCode)
     ]));
 
-    chartMetrics.forEach((m, j) => {
-      const y = 32 + j * 31;
+    const orderedMetrics = ['pps', 'education', 'crime_rate', 'unemployment', 'poverty'].map(key => chartMetrics.find(m => m.key === key));
+    orderedMetrics.forEach((m, j) => {
+      const y = [103, 140, 224, 261, 298][j];
+      const metricX = j < 2 ? x : reverseX;
       chartText(svg, 115, y + 4, m.label, 'end');
       svg.append('line')
         .attr('x1', 125)
@@ -7427,8 +7427,8 @@
 
       const positioned = rawDots.map(d => ({
         ...d,
-        baseX: x(d.pct),
-        x: x(d.pct),
+        baseX: metricX(d.pct),
+        x: metricX(d.pct),
         y: y,
         dy: 0
       }));
@@ -7496,7 +7496,7 @@
       }
     });
 
-    chartText(svg, 295, 206, 'Percentile rank (50 = middle rank)', 'middle', '#cbd5e1', 11.5);
+    chartText(svg, 295, 340, 'Percentile rank (50 = middle rank)', 'middle', '#cbd5e1', 11.5);
     renderBottomLegend('#cleveland-legend', codes, false);
   }
 
