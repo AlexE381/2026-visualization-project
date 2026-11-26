@@ -160,7 +160,7 @@
       transition: fill 0.3s ease, fill-opacity 0.3s ease, filter 0.15s, stroke-width 0.15s;
       cursor: pointer;
     }
- 
+
     .country:hover { stroke: #ffffff; stroke-width: 1.5px; filter: brightness(1.2); }
     .country.selected-1 { stroke: var(--accent-blue) !important; stroke-width: 2.2px !important; }
     .country.selected-2 { stroke: var(--accent-red) !important; stroke-width: 2.2px !important; }
@@ -216,13 +216,47 @@
       color: var(--text-main);
     }
 
-    /* Middle row: Line chart + Cleveland dot plot */
+    /* Middle row: Line chart + Cleveland dot plot with equal card heights */
     .middle-charts {
       align-items: start;
       grid-column: 1 / -1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .middle-charts {
+        grid-template-columns: 1fr;
+      }
+    }
+   .middle-charts > .card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .chart-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    .bottom-legend {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
     }
 
     /* Bottom row: Scatterplot + control panel */
@@ -474,7 +508,10 @@
     <!-- Trend line chart across time (2008–2024) -->
     <section class="card">
       <div class="card-title">Crime &amp; Socioeconomic Trends (2008 – 2024)</div>
-      <svg id="trend-svg" width="100%" height="248" viewBox="0 0 500 248"></svg>
+      <div class="chart-body">
+        <svg id="trend-svg" width="100%" height="248" viewBox="0 0 500 248"></svg>
+        <div class="bottom-legend" id="trend-legend"></div>
+      </div>
     </section>
 
     <!-- Cleveland Dot Plot (Normalized comparison across metrics) -->
@@ -482,7 +519,10 @@
       <div class="card-title">
         <span>Multi-Factor Comparison (Cleveland Dot Plot)</span>
       </div>
-      <svg id="cleveland-svg" width="100%" height="230" viewBox="0 0 500 230"></svg>
+      <div class="chart-body">
+        <svg id="cleveland-svg" width="100%" height="260" viewBox="0 0 500 260"></svg>
+        <div class="bottom-legend" id="cleveland-legend"></div>
+      </div>
     </section>
   </div>
 
@@ -493,15 +533,13 @@
     <div class="scatter-main">
       <!-- Independent top controls for scatterplot -->
       <div class="scatter-topbar">
-       
-
         <div class="scatter-top-controls">
-           <div class="timeline-slider">
-          <span>2008</span>
-          <input type="range" id="scatter-year-slider" min="2008" max="2024" value="2022">
-          <strong id="scatter-year-val" style="color:var(--accent-red)">2022</strong>
-          <span>2024</span>
-        </div>
+          <div class="timeline-slider">
+            <span>2008</span>
+            <input type="range" id="scatter-year-slider" min="2008" max="2024" value="2022">
+            <strong id="scatter-year-val" style="color:var(--accent-red)">2022</strong>
+            <span>2024</span>
+          </div>
           <select class="select-box" id="scatter-crime-select">
             <option value="Intentional homicide" selected>Intentional homicide</option>
             <option value="Attempted intentional homicide">Attempted intentional homicide</option>
@@ -600,7 +638,7 @@
   // ============================================================================
   // STEP 1: EMBEDDED JSONL DATASETS & PARSING / JOINING LOGIC
   // ============================================================================
-   const RAW_CRIME_JSONL = `
+  const RAW_CRIME_JSONL = `
 {"geo":"Austria","TIME_PERIOD":2008,"crime_category":"Intentional homicide","crime_rate":0.7,"pps":31853.9,"education":17.9,"poverty":15.2,"unemployment":"NA","is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Austria","TIME_PERIOD":2009,"crime_category":"Intentional homicide","crime_rate":0.61,"pps":30722.4,"education":18.9,"poverty":14.5,"unemployment":5.7,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Austria","TIME_PERIOD":2010,"crime_category":"Intentional homicide","crime_rate":0.73,"pps":31605.6,"education":19.1,"poverty":14.7,"unemployment":5.2,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
@@ -6701,7 +6739,6 @@
       const meta = getMetaFor(geo, best.year);
       const factorRaw = best[factorKey];
 
-      // Mark as outlier only when is_outlier_crime is TRUE, or is_outlier_pps is TRUE when PPS is selected
       const isOutlier = best.is_outlier_crime || (factorKey === "pps" && best.is_outlier_pps);
 
       snapshot[best.iso3] = {
@@ -6751,8 +6788,8 @@
     scatterCrimeCategory: "Intentional homicide",
     scatterFactorKey: "pps",
     scatterMarkOutliers: false,
-    selectedCountries: [], // ISO3 coding, e. g. ["DEU", "FRA"]
-    selectionNotice: ""    // temporal message for tooltip, if adding a 5th state was attempted
+    selectedCountries: [],
+    selectionNotice: ""
   };
 
   let countryDataset = buildDatasetSnapshot(uiState.year, uiState.crimeCategory, uiState.factorKey);
@@ -6800,39 +6837,36 @@
   d3.select("#zoom-in").on("click", () => mapSvg.transition().duration(300).call(zoom.scaleBy, 1.4));
   d3.select("#zoom-out").on("click", () => mapSvg.transition().duration(300).call(zoom.scaleBy, 0.7));
   d3.select("#zoom-reset").on("click", () => mapSvg.transition().duration(400).call(zoom.transform, d3.zoomIdentity));
-function syncMapSelectionClasses() {
-  mapGroup.selectAll("path.country")
-    .classed("selected-country", d => uiState.selectedCountries.includes(d.id));
-}
 
-function toggleCountrySelection(iso3, label, event) {
-  if (!iso3) return;
-
-  const idx = uiState.selectedCountries.indexOf(iso3);
-  uiState.selectionNotice = "";
-
-  if (idx !== -1) {
-    // 2. click -> exclude from the list
-    uiState.selectedCountries.splice(idx, 1);
-  } else {
-    // 1. click -> include to the list
-    if (uiState.selectedCountries.length >= MAX_SELECTED_COUNTRIES) {
-      uiState.selectionNotice = `Max ${MAX_SELECTED_COUNTRIES} countries can be selected. Click a selected country to remove it.`;
-      tooltip.style("display", "block")
-        .style("left", (event.pageX + 12) + "px")
-        .style("top", (event.pageY - 28) + "px")
-        .html(`<strong>${label}</strong><br/><span style="color:#facc15;font-weight:600;">⚠ ${uiState.selectionNotice}</span>`);
-      return;
-    }
-    uiState.selectedCountries.push(iso3);
+  function syncMapSelectionClasses() {
+    mapGroup.selectAll("path.country")
+      .classed("selected-country", d => uiState.selectedCountries.includes(d.id));
   }
 
-  syncMapSelectionClasses();
+  function toggleCountrySelection(iso3, label, event) {
+    if (!iso3) return;
 
-  // You can add graph updates here:
-  updateFareyaCharts();
-  // renderScatterplot();
-}
+    const idx = uiState.selectedCountries.indexOf(iso3);
+    uiState.selectionNotice = "";
+
+    if (idx !== -1) {
+      uiState.selectedCountries.splice(idx, 1);
+    } else {
+      if (uiState.selectedCountries.length >= MAX_SELECTED_COUNTRIES) {
+        uiState.selectionNotice = `Max ${MAX_SELECTED_COUNTRIES} countries can be selected. Click a selected country to remove it.`;
+        tooltip.style("display", "block")
+          .style("left", (event.pageX + 12) + "px")
+          .style("top", (event.pageY - 28) + "px")
+          .html(`<strong>${label}</strong><br/><span style="color:#facc15;font-weight:600;">⚠ ${uiState.selectionNotice}</span>`);
+        return;
+      }
+      uiState.selectedCountries.push(iso3);
+    }
+
+    syncMapSelectionClasses();
+    updateFareyaCharts();
+  }
+
   function updateMapColors() {
     countryDataset = buildDatasetSnapshot(uiState.year, uiState.crimeCategory, uiState.factorKey);
 
@@ -6876,7 +6910,7 @@ function toggleCountrySelection(iso3, label, event) {
   d3.json("https://raw.githubusercontent.com/leakyMirror/map-of-europe/master/TopoJSON/europe.topojson")
     .then(data => {
       const countries = topojson.feature(data, data.objects.europe).features;
-     mapGroup.selectAll("path")
+      mapGroup.selectAll("path")
         .data(countries)
         .enter()
         .append("path")
@@ -6921,7 +6955,6 @@ function toggleCountrySelection(iso3, label, event) {
           uiState.selectionNotice = "";
           tooltip.style("display", "none");
         });
-
 
       updateMapColors();
     });
@@ -6997,101 +7030,483 @@ function toggleCountrySelection(iso3, label, event) {
 
   // ============================================================================
   // STEP 4: Fareya — linked trend charts and percentile comparison
+  // ============================================================================
   const chartMetrics = [
-    {key:'crime_rate', label:'Crime rate', unit:'per 100,000'},
-    {key:'pps', label:'GDP per capita', unit:'PPS'},
-    {key:'education', label:'Education', unit:'%'},
-    {key:'unemployment', label:'Unemployment', unit:'%'},
-    {key:'poverty', label:'Poverty', unit:'%'}
+    { key: 'crime_rate', label: 'Crime rate', unit: 'per 100,000' },
+    { key: 'pps', label: 'GDP per capita', unit: 'PPS' },
+    { key: 'education', label: 'Education', unit: '%' },
+    { key: 'unemployment', label: 'Unemployment', unit: '%' },
+    { key: 'poverty', label: 'Poverty', unit: '%' }
   ];
   const chartYears = d3.range(2008, 2025);
-  const chartColors = ['#38bdf8','#facc15','#cc79a7','#4ade80'];
-  const chartDashes = [null,'7 3','2 3','9 3 2 3'];
-  const chartSymbols = [d3.symbolCircle,d3.symbolSquare,d3.symbolDiamond,d3.symbolTriangle];
-  const chartNames = new Map(crimeRecords.map(r => [r.iso3,r.geo]));
-  const chartCrimeIndex = new Map(crimeRecords.map(r => [JSON.stringify([r.iso3,r.year,r.crime_category]),r]));
+  const chartColors = ['#38bdf8', '#facc15', '#d982b8', '#4ade80'];
+  const chartDashes = [null, '7 3', '2 3', '9 3 2 3'];
+  const chartSymbols = [d3.symbolCircle, d3.symbolSquare, d3.symbolDiamond, d3.symbolTriangle];
+
+  const chartISO2to3 = {
+    "AT": "AUT", "BE": "BEL", "BG": "BGR", "HR": "HRV", "CY": "CYP", "CZ": "CZE",
+    "DK": "DNK", "EE": "EST", "FI": "FIN", "FR": "FRA", "DE": "DEU", "GR": "GRC",
+    "EL": "GRC", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LV": "LVA", "LT": "LTU",
+    "LU": "LUX", "MT": "MLT", "NL": "NLD", "PL": "POL", "PT": "PRT", "RO": "ROU",
+    "SK": "SVK", "SI": "SVN", "ES": "ESP", "SE": "SWE"
+  };
+
+  function chartCountryCode(code) {
+    return chartISO2to3[code] || GEO_TO_ISO3[code] || code;
+  }
+
+  const chartNames = new Map();
+  const chartCrimeIndex = new Map();
   const chartSocIndex = new Map();
-  crimeRecords.forEach(r => {
-    const k = `${r.iso3}:${r.year}`;
-    if (!chartSocIndex.has(k)) chartSocIndex.set(k,{});
-    const obj = chartSocIndex.get(k);
-    chartMetrics.slice(1).forEach(m => {if (Number.isFinite(r[m.key]) && !Number.isFinite(obj[m.key])) obj[m.key]=r[m.key];});
-  });
-  const chartISO2to3 = {"AT": "AUT", "BE": "BEL", "BG": "BGR", "HR": "HRV", "CY": "CYP", "CZ": "CZE", "DK": "DNK", "EE": "EST", "FI": "FIN", "FR": "FRA", "DE": "DEU", "GR": "GRC", "EL": "GRC", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LV": "LVA", "LT": "LTU", "LU": "LUX", "MT": "MLT", "NL": "NLD", "PL": "POL", "PT": "PRT", "RO": "ROU", "SK": "SVK", "SI": "SVN", "ES": "ESP", "SE": "SWE"};
-  function chartCountryCode(code) { return chartISO2to3[code] || code; }
-  function chartValue(code,year,key) {
-    code = chartCountryCode(code);
-    return key === 'crime_rate' ? chartCrimeIndex.get(JSON.stringify([code,year,uiState.crimeCategory]))?.crime_rate : chartSocIndex.get(`${code}:${year}`)?.[key];
-  }
-  function chartTooltip(selection, describe) {
-    selection.on('mouseenter', (event,d) => tooltip.style('display','block').text(describe(d)))
-      .on('mousemove', event => tooltip.style('left',`${event.pageX+12}px`).style('top',`${event.pageY-28}px`))
-      .on('mouseleave', () => tooltip.style('display','none'));
-  }
-  function chartText(g,x,y,text,anchor='start') {
-    return g.append('text').attr('x',x).attr('y',y).attr('text-anchor',anchor).attr('fill','#94a3b8').attr('font-size',11).text(text);
-  }
-  function chartLegend(svg,codes,y) {
-    codes.forEach((code,i) => {
-      const g=svg.append('g').attr('transform',`translate(${65+i*108},${y})`);
-      g.append('path').attr('d',d3.symbol().type(chartSymbols[i]).size(48)()).attr('fill',chartColors[i]);
-      chartText(g,9,4,chartNames.get(chartCountryCode(code)) || chartCountryCode(code));
+  const chartCrimeOutlierIndex = new Map();
+  const chartSocOutlierIndex = new Map();
+
+  function rebuildChartIndexes() {
+    chartNames.clear();
+    chartCrimeIndex.clear();
+    chartSocIndex.clear();
+    chartCrimeOutlierIndex.clear();
+    chartSocOutlierIndex.clear();
+
+    Object.entries(GEO_TO_ISO3).forEach(([geoName, iso]) => {
+      if (!chartNames.has(iso)) chartNames.set(iso, geoName);
     });
-  }
-  function updateTrendChart(codes=uiState.selectedCountries) {
-    const svg=d3.select('#trend-svg'); svg.selectAll('*').remove();
-    const metrics=[chartMetrics[0], ...(isBivariateMode ? chartMetrics.filter(m=>m.key===uiState.factorKey) : [])];
-    const height=metrics.length*220+28;
-    svg.attr('viewBox',`0 0 500 ${height}`).attr('height',height);
-    if (!codes.length) {chartText(svg,250,110,'Select up to four countries on the map.','middle');return;}
-    metrics.forEach((m,j)=>{
-      const g=svg.append('g').attr('transform',`translate(0,${j*220})`);
-      const series=codes.map((code,i)=>({code,i,points:chartYears.map(year=>({year,value:chartValue(code,year,m.key),code}))}));
-      const vals=series.flatMap(s=>s.points.map(p=>p.value)).filter(Number.isFinite);
-      chartText(g,60,15,`${m.key==='crime_rate'?uiState.crimeCategory:m.label} (${m.unit})`);
-      if (!vals.length) {chartText(g,250,100,'No available observations','middle');return;}
-      const x=d3.scaleLinear().domain([2008,2024]).range([60,475]);
-      const y=d3.scaleLinear().domain([Math.min(0,d3.min(vals)),Math.max(1,d3.max(vals))]).nice().range([180,32]);
-      g.append('g').attr('transform','translate(60,0)').attr('color','#94a3b8').call(d3.axisLeft(y).ticks(5).tickFormat(v => Math.abs(v) >= 1000 ? d3.format('~s')(v) : d3.format('.4~f')(v)));
-      g.append('g').attr('transform','translate(0,180)').attr('color','#94a3b8').call(d3.axisBottom(x).tickValues([2008,2012,2016,2020,2024]).tickFormat(d3.format('d')));
-      g.append('line').attr('x1',x(uiState.year)).attr('x2',x(uiState.year)).attr('y1',32).attr('y2',180).attr('stroke','#94a3b8').attr('stroke-dasharray','3 4');
-      series.forEach(s=>{
-        g.append('path').datum(s.points).attr('fill','none').attr('stroke',chartColors[s.i]).attr('stroke-width',2).attr('stroke-dasharray',chartDashes[s.i]).attr('d',d3.line().defined(p=>Number.isFinite(p.value)).x(p=>x(p.year)).y(p=>y(p.value)));
-        const dots=g.append('g').selectAll('path').data(s.points.filter(p=>Number.isFinite(p.value))).join('path').attr('transform',p=>`translate(${x(p.year)},${y(p.value)})`).attr('d',d3.symbol().type(chartSymbols[s.i]).size(35)).attr('fill',chartColors[s.i]);
-        chartTooltip(dots,p=>`${chartNames.get(chartCountryCode(p.code))||p.code} | ${p.year} | ${d3.format(',.2~f')(p.value)} ${m.unit}`);
+
+    crimeRecords.forEach(r => {
+      const iso = chartCountryCode(r.iso3 || r.geo);
+      if (!iso) return;
+      if (r.geo && !chartNames.has(iso)) chartNames.set(iso, r.geo);
+
+      const cKey = `${iso}__${r.year}__${r.crime_category}`;
+      chartCrimeIndex.set(cKey, r.crime_rate);
+      if (Boolean(r.is_outlier_crime)) {
+        chartCrimeOutlierIndex.set(cKey, true);
+      }
+
+      const sKey = `${iso}__${r.year}`;
+      if (!chartSocIndex.has(sKey)) chartSocIndex.set(sKey, {});
+      const socObj = chartSocIndex.get(sKey);
+      chartMetrics.slice(1).forEach(m => {
+        if (Number.isFinite(r[m.key]) && !Number.isFinite(socObj[m.key])) {
+          socObj[m.key] = r[m.key];
+        }
       });
+
+      if (Boolean(r.is_outlier_pps)) {
+        chartSocOutlierIndex.set(`${iso}__${r.year}__pps`, true);
+      }
     });
-    chartLegend(svg,codes,height-12);
   }
-  function chartPercentile(value,values) {
-    if (!Number.isFinite(value)||!values.length) return NaN;
-    if (values.length===1) return 50;
-    const lower=values.filter(v=>v<value).length, equal=values.filter(v=>v===value).length;
-    return 100*(lower+(equal-1)/2)/(values.length-1);
+
+  rebuildChartIndexes();
+
+  function chartValue(code, year, key) {
+    const iso = chartCountryCode(code);
+    if (key === 'crime_rate') {
+      return chartCrimeIndex.get(`${iso}__${year}__${uiState.crimeCategory}`);
+    }
+    return chartSocIndex.get(`${iso}__${year}`)?.[key];
   }
-  function updateClevelandPlot(codes=uiState.selectedCountries) {
-    const svg=d3.select('#cleveland-svg');svg.selectAll('*').remove();
-    svg.attr('viewBox','0 0 500 270').attr('height',270);
-    chartText(svg,12,15,`${uiState.year} • ${uiState.crimeCategory}`);
-    if (!codes.length) {chartText(svg,250,120,'Select up to four countries on the map.','middle');return;}
-    const x=d3.scaleLinear().domain([0,100]).range([125,465]);
-    svg.append('g').attr('transform','translate(0,220)').attr('color','#94a3b8').call(d3.axisBottom(x).tickValues([0,25,50,75,100]));
-    svg.append('line').attr('x1',x(50)).attr('x2',x(50)).attr('y1',25).attr('y2',220).attr('stroke','#94a3b8').attr('stroke-dasharray','4 4');
-    chartMetrics.forEach((m,j)=>{
-      const y=40+j*39;
-      chartText(svg,115,y+4,m.label,'end');
-      svg.append('line').attr('x1',125).attr('x2',465).attr('y1',y).attr('y2',y).attr('stroke','#334155');
-      const values=[...chartNames.keys()].map(c=>chartValue(c,uiState.year,m.key)).filter(Number.isFinite);
-      const dots=codes.map((code,i)=>{const value=chartValue(code,uiState.year,m.key);return {code,i,value,pct:chartPercentile(value,values)};}).filter(d=>Number.isFinite(d.pct));
-      const marks=svg.append('g').selectAll('path').data(dots).join('path').attr('transform',d=>`translate(${x(d.pct)},${y+(d.i-(codes.length-1)/2)*8})`).attr('d',d=>d3.symbol().type(chartSymbols[d.i]).size(65)()).attr('fill',d=>chartColors[d.i]);
-      chartTooltip(marks,d=>`${chartNames.get(chartCountryCode(d.code))||d.code} | ${m.label}: ${d3.format(',.2~f')(d.value)} ${m.unit} | Percentile: ${d.pct.toFixed(1)} (n=${values.length})`);
-      const missing=codes.filter(c=>!Number.isFinite(chartValue(c,uiState.year,m.key)));
-      if(missing.length) chartText(svg,125,y+17,`Missing: ${missing.join(', ')}`);
+
+  function chartIsOutlier(code, year, key) {
+    const iso = chartCountryCode(code);
+    if (key === 'crime_rate') {
+      return Boolean(chartCrimeOutlierIndex.get(`${iso}__${year}__${uiState.crimeCategory}`));
+    }
+    return Boolean(chartSocOutlierIndex.get(`${iso}__${year}__${key}`));
+  }
+
+  function chartTooltip(selection, htmlFn) {
+    selection
+      .on('mouseenter', (event, d) => {
+        tooltip
+          .style('display', 'block')
+          .html(htmlFn(d))
+          .style('left', `${event.pageX + 14}px`)
+          .style('top', `${event.pageY - 24}px`);
+      })
+      .on('mousemove', event => {
+        tooltip
+          .style('left', `${event.pageX + 14}px`)
+          .style('top', `${event.pageY - 24}px`);
+      })
+      .on('mouseleave', () => {
+        tooltip.style('display', 'none');
+      });
+  }
+
+  function chartText(g, x, y, text, anchor = 'start', fill = '#94a3b8', fontSize = 11) {
+    return g.append('text')
+      .attr('x', x)
+      .attr('y', y)
+      .attr('text-anchor', anchor)
+      .attr('fill', fill)
+      .attr('font-size', fontSize)
+      .text(text);
+  }
+
+  function renderBottomLegend(containerId, codes, showLineStyle = false) {
+    const legendEl = d3.select(containerId);
+    legendEl.html('');
+    if (!codes.length) return;
+
+    codes.forEach((code, i) => {
+      const iso = chartCountryCode(code);
+      const name = chartNames.get(iso) || iso;
+      const color = chartColors[i % chartColors.length];
+      const dash = chartDashes[i % chartDashes.length];
+      const symbolType = chartSymbols[i % chartSymbols.length];
+
+      const item = legendEl.append('div').attr('class', 'legend-item');
+      const markerSvg = item.append('svg')
+        .attr('width', showLineStyle ? 30 : 14)
+        .attr('height', 14)
+        .attr('viewBox', showLineStyle ? '-15 -7 30 14' : '-8 -8 16 16');
+
+      if (showLineStyle) {
+        markerSvg.append('line')
+          .attr('x1', -14)
+          .attr('x2', 14)
+          .attr('y1', 0)
+          .attr('y2', 0)
+          .attr('stroke', color)
+          .attr('stroke-width', 2)
+          .attr('stroke-dasharray', dash);
+      }
+
+      markerSvg.append('path')
+        .attr('d', d3.symbol().type(symbolType).size(44)())
+        .attr('fill', color)
+        .attr('stroke', '#0b0f19')
+        .attr('stroke-width', 1);
+
+      item.append('span').style('color', color).text(name);
     });
-    chartText(svg,295,246,'Percentile rank (50 = middle rank)','middle');
-    chartLegend(svg,codes,263);
+
+    if (uiState.markOutliers) {
+      const outItem = legendEl.append('div').attr('class', 'legend-item');
+      const outSvg = outItem.append('svg')
+        .attr('width', 14)
+        .attr('height', 14)
+        .attr('viewBox', '-8 -8 16 16');
+      outSvg.append('circle')
+        .attr('cx', 0)
+        .attr('cy', 0)
+        .attr('r', 5)
+        .attr('fill', 'none')
+        .attr('stroke', '#ffffff')
+        .attr('stroke-width', 1.8);
+      outItem.append('span').style('color', '#f1f5f9').text('outliers');
+    }
   }
-  function updateFareyaCharts(){tooltip.style('display','none');updateTrendChart();updateClevelandPlot();}
+
+  function formatCombinedYearTooltip(year, metricObj, seriesList) {
+    const title = metricObj.key === 'crime_rate' ? uiState.crimeCategory : metricObj.label;
+    const rows = seriesList.map(s => {
+      const iso = s.code;
+      const name = chartNames.get(iso) || iso;
+      const color = chartColors[s.i % chartColors.length];
+      const pt = s.points.find(p => p.year === year);
+      const valStr = pt && Number.isFinite(pt.value)
+        ? `<strong>${d3.format(',.2~f')(pt.value)}</strong> ${metricObj.unit}`
+        : `<span style="color:#64748b;">No data</span>`;
+      const outlierStr = pt && pt.outlier ? ` <span style="color:#facc15;font-weight:600;">★ Outlier</span>` : '';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px;">` +
+        `<span style="color:${color};font-weight:600;">${name}</span>` +
+        `<span>${valStr}${outlierStr}</span>` +
+        `</div>`;
+    }).join('');
+
+    return `<div style="font-weight:700;margin-bottom:4px;border-bottom:1px solid #334155;padding-bottom:3px;">${title} (${year})</div>${rows}`;
+  }
+
+  function updateTrendChart(codes = uiState.selectedCountries) {
+    const svg = d3.select('#trend-svg');
+    svg.selectAll('*').remove();
+
+    const metrics = [
+      chartMetrics[0],
+      ...(isBivariateMode ? chartMetrics.filter(m => m.key === uiState.factorKey) : [])
+    ];
+    const rowStep = 210;
+    const height = metrics.length * rowStep + 4;
+    svg.attr('viewBox', `0 0 500 ${height}`).attr('height', height);
+
+    if (!codes.length) {
+      chartText(svg, 250, 105, 'Select up to four countries on the map.', 'middle');
+      renderBottomLegend('#trend-legend', [], true);
+      return;
+    }
+
+    metrics.forEach((m, j) => {
+      const g = svg.append('g').attr('transform', `translate(0,${j * rowStep})`);
+      const series = codes.map((code, i) => ({
+        code: chartCountryCode(code),
+        i,
+        points: chartYears.map(year => {
+          const iso = chartCountryCode(code);
+          const value = chartValue(iso, year, m.key);
+          return {
+            year,
+            value,
+            code: iso,
+            i,
+            outlier: chartIsOutlier(iso, year, m.key)
+          };
+        })
+      }));
+
+      const vals = series.flatMap(s => s.points.map(p => p.value)).filter(Number.isFinite);
+      chartText(g, 60, 15, `${m.key === 'crime_rate' ? uiState.crimeCategory : m.label} (${m.unit})`);
+
+      if (!vals.length) {
+        chartText(g, 250, 100, 'No available observations', 'middle');
+        return;
+      }
+
+      const x = d3.scaleLinear().domain([2008, 2024]).range([60, 475]);
+      const y = d3.scaleLinear()
+        .domain([Math.min(0, d3.min(vals)), Math.max(1, d3.max(vals))])
+        .nice()
+        .range([178, 30]);
+
+      g.append('g')
+        .attr('transform', 'translate(60,0)')
+        .attr('color', '#94a3b8')
+        .call(d3.axisLeft(y).ticks(5).tickFormat(v => Math.abs(v) >= 1000 ? d3.format('~s')(v) : d3.format('.4~f')(v)));
+
+      g.append('g')
+        .attr('transform', 'translate(0,178)')
+        .attr('color', '#94a3b8')
+        .call(d3.axisBottom(x).tickValues([2008, 2012, 2016, 2020, 2024]).tickFormat(d3.format('d')));
+
+      const guideLine = g.append('line')
+        .attr('x1', x(uiState.year))
+        .attr('x2', x(uiState.year))
+        .attr('y1', 30)
+        .attr('y2', 178)
+        .attr('stroke', '#94a3b8')
+        .attr('stroke-dasharray', '3 4');
+
+      series.forEach(s => {
+        const dash = chartDashes[s.i % chartDashes.length];
+        const color = chartColors[s.i % chartColors.length];
+
+        g.append('path')
+          .datum(s.points)
+          .attr('fill', 'none')
+          .attr('stroke', color)
+          .attr('stroke-width', 2)
+          .attr('stroke-dasharray', dash)
+          .attr('opacity', 0.92)
+          .attr('d', d3.line().defined(p => Number.isFinite(p.value)).x(p => x(p.year)).y(p => y(p.value)));
+      });
+
+      // Všechny body v jednom kolektivu seřazené tak, aby outliery šly vždy do popředí
+      const allValidPts = series
+        .flatMap(s => s.points.filter(p => Number.isFinite(p.value)))
+        .sort((a, b) => {
+          if (!uiState.markOutliers) return 0;
+          return Number(Boolean(a.outlier)) - Number(Boolean(b.outlier));
+        });
+
+      g.append('g')
+        .selectAll('path')
+        .data(allValidPts)
+        .join('path')
+        .attr('transform', p => `translate(${x(p.year)},${y(p.value)})`)
+        .attr('d', p => d3.symbol().type(chartSymbols[p.i % chartSymbols.length]).size(p.year === uiState.year ? 85 : 35)())
+        .attr('fill', p => chartColors[p.i % chartColors.length])
+        .attr('stroke', p => (uiState.markOutliers && p.outlier) ? '#ffffff' : '#0b0f19')
+        .attr('stroke-width', p => (uiState.markOutliers && p.outlier) ? 1.8 : 1)
+        .attr('opacity', p => {
+          if (!uiState.markOutliers) return 1;
+          return p.outlier ? 1 : 0.35;
+        })
+        .style('pointer-events', 'none');
+
+      // Průhledná interaktivní vrstva pro pohyb čáry po letech a sloučený tooltip pro daný rok
+      g.append('rect')
+        .attr('x', 60)
+        .attr('y', 30)
+        .attr('width', 415)
+        .attr('height', 148)
+        .attr('fill', 'transparent')
+        .style('cursor', 'crosshair')
+        .on('mousemove', event => {
+          const [mx] = d3.pointer(event, g.node());
+          const rawYear = Math.round(x.invert(mx));
+          const hoveredYear = Math.max(2008, Math.min(2024, rawYear));
+          guideLine.attr('x1', x(hoveredYear)).attr('x2', x(hoveredYear));
+          tooltip
+            .style('display', 'block')
+            .html(formatCombinedYearTooltip(hoveredYear, m, series))
+            .style('left', `${event.pageX + 14}px`)
+            .style('top', `${event.pageY - 24}px`);
+        })
+        .on('mouseleave', () => {
+          guideLine.attr('x1', x(uiState.year)).attr('x2', x(uiState.year));
+          tooltip.style('display', 'none');
+        });
+    });
+
+    renderBottomLegend('#trend-legend', codes, true);
+  }
+
+  function chartPercentile(value, values) {
+    if (!Number.isFinite(value) || !values.length) return NaN;
+    if (values.length === 1) return 50;
+    const lower = values.filter(v => v < value).length;
+    const equal = values.filter(v => v === value).length;
+    return 100 * (lower + (equal - 1) / 2) / (values.length - 1);
+  }
+
+  function updateClevelandPlot(codes = uiState.selectedCountries) {
+    const svg = d3.select('#cleveland-svg');
+    svg.selectAll('*').remove();
+
+    const axisY = 178;
+    const height = 212;
+    svg.attr('viewBox', `0 0 500 ${height}`).attr('height', height);
+    chartText(svg, 12, 15, `${uiState.year} • ${uiState.crimeCategory}`);
+
+    if (!codes.length) {
+      chartText(svg, 250, 105, 'Select up to four countries on the map.', 'middle');
+      renderBottomLegend('#cleveland-legend', [], false);
+      return;
+    }
+
+    const x = d3.scaleLinear().domain([0, 100]).range([125, 465]);
+
+    svg.append('g')
+      .attr('transform', `translate(0,${axisY})`)
+      .attr('color', '#94a3b8')
+      .call(d3.axisBottom(x).tickValues([0, 25, 50, 75, 100]));
+
+    svg.append('line')
+      .attr('x1', x(50))
+      .attr('x2', x(50))
+      .attr('y1', 24)
+      .attr('y2', axisY)
+      .attr('stroke', '#94a3b8')
+      .attr('stroke-dasharray', '4 4');
+
+    const candidateCodes = Array.from(new Set([
+      ...chartNames.keys(),
+      ...codes.map(chartCountryCode)
+    ]));
+
+    chartMetrics.forEach((m, j) => {
+      const y = 32 + j * 31;
+      chartText(svg, 115, y + 4, m.label, 'end');
+      svg.append('line')
+        .attr('x1', 125)
+        .attr('x2', 465)
+        .attr('y1', y)
+        .attr('y2', y)
+        .attr('stroke', '#334155');
+
+      const values = candidateCodes
+        .map(c => chartValue(c, uiState.year, m.key))
+        .filter(Number.isFinite);
+
+      const rawDots = codes
+        .map((code, i) => {
+          const iso = chartCountryCode(code);
+          const value = chartValue(iso, uiState.year, m.key);
+          const pct = values.length > 0 ? chartPercentile(value, values) : NaN;
+          return {
+            code: iso,
+            i,
+            value,
+            pct,
+            outlier: chartIsOutlier(iso, uiState.year, m.key)
+          };
+        })
+        .filter(d => Number.isFinite(d.value) && Number.isFinite(d.pct));
+
+      const positioned = rawDots.map(d => ({
+        ...d,
+        baseX: x(d.pct),
+        x: x(d.pct),
+        y: y,
+        dy: 0
+      }));
+
+      const sortedByX = [...positioned].sort((a, b) => a.baseX - b.baseX);
+      const minGapPx = 11;
+
+      for (let k = 1; k < sortedByX.length; k++) {
+        const prev = sortedByX[k - 1];
+        const curr = sortedByX[k];
+        if (Math.abs(curr.baseX - prev.baseX) < minGapPx) {
+          if (Math.abs(curr.pct - prev.pct) < 1e-6) {
+            curr.x = prev.x;
+          }
+          const step = 6.5;
+          if (prev.dy === 0 && curr.dy === 0) {
+            prev.dy = -step;
+            curr.dy = step;
+          } else if (curr.dy === 0) {
+            curr.dy = prev.dy < 0 ? step : -step;
+          } else {
+            curr.dy = curr.dy > 0 ? curr.dy + 4.5 : curr.dy - 4.5;
+          }
+        }
+      }
+
+      positioned.forEach(p => {
+        p.y = y + p.dy;
+      });
+
+      // Vykreslíme tak, aby outliery šly vždy navrch
+      const drawOrder = [...positioned].sort((a, b) => {
+        if (!uiState.markOutliers) return 0;
+        return Number(Boolean(a.outlier)) - Number(Boolean(b.outlier));
+      });
+
+      const marks = svg.append('g')
+        .selectAll('path')
+        .data(drawOrder)
+        .join('path')
+        .attr('transform', d => `translate(${d.x},${d.y})`)
+        .attr('d', d => d3.symbol().type(chartSymbols[d.i % chartSymbols.length]).size(68)())
+        .attr('fill', d => chartColors[d.i % chartColors.length])
+        .attr('stroke', d => (uiState.markOutliers && d.outlier) ? '#ffffff' : '#0b0f19')
+        .attr('stroke-width', d => (uiState.markOutliers && d.outlier) ? 1.8 : 1)
+        .attr('opacity', d => {
+          if (!uiState.markOutliers) return 1;
+          return d.outlier ? 1 : 0.35;
+        })
+        .style('cursor', 'pointer');
+
+      chartTooltip(marks, d => {
+        const samePctPeers = positioned.filter(other => other !== d && Math.abs(other.pct - d.pct) < 1e-6);
+        const sameNote = samePctPeers.length
+          ? `<br/><span style="color:#facc15;">Same percentile (${d.pct.toFixed(1)}) as ${samePctPeers.map(o => chartNames.get(o.code) || o.code).join(', ')} — vertical dodge only</span>`
+          : '';
+        const outlierBadge = d.outlier ? `<br/><span style="color:#facc15;font-weight:600;">★ Outlier</span>` : '';
+        return `<strong>${chartNames.get(d.code) || d.code}</strong> — ${m.label} (${uiState.year})${outlierBadge}<br/>Percentile rank: <strong>${d.pct.toFixed(1)}</strong> (n=${values.length}) | Value: <strong>${d3.format(',.2~f')(d.value)}</strong> ${m.unit}${sameNote}`;
+      });
+
+      const missing = codes.filter(c => !Number.isFinite(chartValue(c, uiState.year, m.key)));
+      if (missing.length) {
+        const missingLabels = missing.map(c => chartNames.get(chartCountryCode(c)) || chartCountryCode(c));
+        chartText(svg, 128, y + 14, `Missing (${uiState.year}): ${missingLabels.join(', ')}`, 'start', '#94a3b8', 10);
+      }
+    });
+
+    chartText(svg, 295, 206, 'Percentile rank (50 = middle rank)', 'middle', '#cbd5e1', 11.5);
+    renderBottomLegend('#cleveland-legend', codes, false);
+  }
+
+  function updateFareyaCharts() {
+    tooltip.style('display', 'none');
+    rebuildChartIndexes();
+    updateTrendChart();
+    updateClevelandPlot();
+  }
+
   updateFareyaCharts();
 
   // ============================================================================
