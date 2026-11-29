@@ -7367,7 +7367,7 @@
 
     const height = 350;
     svg.attr('viewBox', `0 0 500 ${height}`).attr('height', height);
-    chartText(svg, 12, 15, `${uiState.year} • ${uiState.crimeCategory}`);
+    chartText(svg, 0, 15, `${uiState.year} • ${uiState.crimeCategory}`);
 
     if (!codes.length) {
       chartText(svg, 250, 105, 'Select up to four countries on the map.', 'middle');
@@ -7375,19 +7375,25 @@
       return;
     }
 
-    const x = d3.scaleLinear().domain([0, 100]).range([125, 465]);
-
-    const reverseX = d3.scaleLinear().domain([100, 0]).range([125, 465]);
-    chartText(svg, 125, 35, 'Less favorable');
-    chartText(svg, 465, 35, 'More favorable →', 'end');
-    chartText(svg, 12, 55, 'Positive indicators · higher values preferred');
-    chartText(svg, 12, 176, 'Negative indicators · lower values preferred');
-    [[x, 78, 151], [reverseX, 199, 313]].forEach(([scale, top, bottom]) => {
-      svg.append('g').attr('transform', `translate(0,${top})`)
-        .attr('color', '#94a3b8').call(d3.axisTop(scale).tickValues([0,25,50,75,100]));
-      svg.append('line').attr('x1', x(50)).attr('x2', x(50))
-        .attr('y1', top).attr('y2', bottom).attr('stroke', '#94a3b8').attr('stroke-dasharray', '4 4');
-    });
+    const plotLeft = 220, plotRight = 480;
+    const x = d3.scaleLinear().domain([0, 100]).range([plotLeft, plotRight]);
+    const reverseX = d3.scaleLinear().domain([100, 0]).range([plotLeft, plotRight]);
+    chartText(svg, plotLeft, 39, '← Less favorable');
+    chartText(svg, plotRight, 39, 'More favorable →', 'end');
+    chartText(svg, 0, 75, 'Positive indicators', 'start', '#94a3b8', 10);
+    chartText(svg, 0, 88, 'higher values preferred', 'start', '#94a3b8', 9);
+    chartText(svg, 0, 159, 'Negative indicators', 'start', '#94a3b8', 10);
+    chartText(svg, 0, 172, 'lower values preferred', 'start', '#94a3b8', 9);
+    svg.append('g').attr('transform', 'translate(0,60)')
+      .attr('color', '#94a3b8').call(d3.axisTop(x).tickValues([0,25,50,75,100]));
+    svg.append('g').attr('transform', 'translate(0,281)')
+      .attr('color', '#94a3b8').call(d3.axisBottom(reverseX).tickValues([0,25,50,75,100]));
+    svg.append('line').attr('x1', x(50)).attr('x2', x(50))
+      .attr('y1', 60).attr('y2', 281).attr('stroke', '#94a3b8').attr('stroke-dasharray', '4 4');
+    svg.append('line').attr('x1', plotLeft - 4).attr('x2', plotRight + 4)
+      .attr('y1', 144).attr('y2', 144).attr('stroke', '#ffffff').attr('stroke-dasharray', '4 4');
+    chartText(svg, plotLeft, 318, '← Less favorable');
+    chartText(svg, plotRight, 318, 'More favorable →', 'end');
 
     const candidateCodes = Array.from(new Set([
       ...chartNames.keys(),
@@ -7396,12 +7402,27 @@
 
     const orderedMetrics = ['pps', 'education', 'crime_rate', 'unemployment', 'poverty'].map(key => chartMetrics.find(m => m.key === key));
     orderedMetrics.forEach((m, j) => {
-      const y = [103, 140, 224, 261, 298][j];
+      const y = [88, 130, 172, 214, 256][j];
       const metricX = j < 2 ? x : reverseX;
-      chartText(svg, 115, y + 4, m.label, 'end');
+      const label = m.key === 'crime_rate' ? uiState.crimeCategory : m.label;
+      const labelText = chartText(svg, 108, y + 4, '', 'start', '#94a3b8', 10);
+      const lines = [];
+      let line = '';
+      for (const word of label.split(/\s+/)) {
+        const trial = line ? `${line} ${word}` : word;
+        labelText.text(trial);
+        if (line && labelText.node().getComputedTextLength() > 106) {
+          lines.push(line);
+          line = word;
+        } else line = trial;
+      }
+      if (line) lines.push(line);
+      labelText.text('');
+      lines.forEach((part, i) => labelText.append('tspan').attr('x', 108)
+        .attr('y', y + 4 + (i - (lines.length - 1) / 2) * 11).text(part));
       svg.append('line')
-        .attr('x1', 125)
-        .attr('x2', 465)
+        .attr('x1', plotLeft)
+        .attr('x2', plotRight)
         .attr('y1', y)
         .attr('y2', y)
         .attr('stroke', '#334155');
@@ -7486,17 +7507,17 @@
           ? `<br/><span style="color:#facc15;">Same percentile (${d.pct.toFixed(1)}) as ${samePctPeers.map(o => chartNames.get(o.code) || o.code).join(', ')} — vertical dodge only</span>`
           : '';
         const outlierBadge = d.outlier ? `<br/><span style="color:#facc15;font-weight:600;">★ Outlier</span>` : '';
-        return `<strong>${chartNames.get(d.code) || d.code}</strong> — ${m.label} (${uiState.year})${outlierBadge}<br/>Percentile rank: <strong>${d.pct.toFixed(1)}</strong> (n=${values.length}) | Value: <strong>${d3.format(',.2~f')(d.value)}</strong> ${m.unit}${sameNote}`;
+        return `<strong>${chartNames.get(d.code) || d.code}</strong> — ${label} (${uiState.year})${outlierBadge}<br/>Percentile rank: <strong>${d.pct.toFixed(1)}</strong> (n=${values.length}) | Value: <strong>${d3.format(',.2~f')(d.value)}</strong> ${m.unit}${sameNote}`;
       });
 
       const missing = codes.filter(c => !Number.isFinite(chartValue(c, uiState.year, m.key)));
       if (missing.length) {
         const missingLabels = missing.map(c => chartNames.get(chartCountryCode(c)) || chartCountryCode(c));
-        chartText(svg, 128, y + 14, `Missing (${uiState.year}): ${missingLabels.join(', ')}`, 'start', '#94a3b8', 10);
+        chartText(svg, plotLeft, y + 14, `Missing (${uiState.year}): ${missingLabels.join(', ')}`, 'start', '#94a3b8', 10);
       }
     });
 
-    chartText(svg, 295, 340, 'Percentile rank (50 = middle rank)', 'middle', '#cbd5e1', 11.5);
+    chartText(svg, (plotLeft + plotRight) / 2, 340, 'Percentile rank (50 = middle rank)', 'middle', '#cbd5e1', 11.5);
     renderBottomLegend('#cleveland-legend', codes, false);
   }
 
