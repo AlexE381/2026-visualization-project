@@ -1,633 +1,64 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Europe Crime & Socioeconomic Explorer</title>
-  <!-- D3.js v7 for data visualization and TopoJSON Client for geographic boundary parsing -->
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <script src="https://unpkg.com/topojson-client@3"></script>
-
-  <style>
-    /* -------------------------------------------------------------
-       CSS VARIABLES (Dark Theme Design System)
-       ------------------------------------------------------------- */
-    :root {
-      --bg-main: #0b0f19;          /* Page background */
-      --bg-card: #151d30;          /* Card container background */
-      --bg-card-border: #222f4c;   /* Card borders */
-      --bg-control: #1e293b;       /* Button & dropdown controls */
-      --border-control: #334155;   /* Form element borders */
-      --text-main: #f1f5f9;        /* Primary light text */
-      --text-muted: #94a3b8;       /* Secondary/axis text */
-      --accent-blue: #38bdf8;      /* Primary highlight: Germany / West */
-      --accent-red: #f43f5e;       /* Secondary highlight: France / East */
-      --accent-green: #4ade80;     /* EU Average / North */
-      --accent-yellow: #facc15;    /* Southern Europe / Trendline / Outlier ring */
-      --toggle-bg: #334155;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg-main); color: var(--text-main); padding: 18px; font-size: 13px; }
-
-    /* Semi-transparent full-screen backdrop when prompting for socioeconomic factor */
-    #focus-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 8, 16, 0.82);
-      backdrop-filter: blur(2px);
-      z-index: 900;
-      display: none;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-    #focus-backdrop.visible {
-      display: block;
-      opacity: 1;
-    }
-
-    /* Two-column layout: flexible main dashboard on the left, 340px sidebar on the right */
-    .dashboard-container {
-      max-width: 1460px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 340px;
-      grid-gap: 16px;
-    }
-
-    /* Top global controls bar */
-    .header-bar {
-      grid-column: 1 / -1;
-      background: var(--bg-card);
-      border: 1px solid var(--bg-card-border);
-      border-radius: 10px;
-      padding: 14px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .header-title h1 { font-size: 18px; font-weight: 700; color: #fff; }
-    .header-title p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-
-    .controls-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .select-box {
-      background: var(--bg-control);
-      border: 1px solid var(--border-control);
-      color: var(--text-main);
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      outline: none;
-      cursor: pointer;
-      max-width: 260px;
-      transition: all 0.25s ease;
-    }
-
-    /* Muted (inactive) vs. elevated highlight state for the top factor dropdown */
-    .select-box.muted-select {
-      opacity: 0.35;
-      pointer-events: none;
-      background: #0f172a;
-      border-color: #1e293b;
-      color: #64748b;
-    }
-    .elevated-focus {
-      position: relative;
-      z-index: 950 !important;
-    }
-    .select-box.highlight-prompt {
-      border-color: var(--accent-blue);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), 0 8px 24px rgba(0, 0, 0, 0.8);
-      background: #1e293b;
-    }
-    .factor-prompt-badge {
-      position: absolute;
-      top: -24px;
-      left: 0;
-      background: var(--accent-blue);
-      color: #0b0f19;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 4px;
-      white-space: nowrap;
-      display: none;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
-    }
-    .elevated-focus .factor-prompt-badge {
-      display: block;
-    }
-
-    /* Switch toggle pill buttons */
-    .toggle-wrapper { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); user-select: none; }
-    .toggle-pill {
-      width: 36px; height: 18px; background: var(--toggle-bg); border-radius: 10px;
-      position: relative; cursor: pointer; transition: 0.25s;
-    }
-    .toggle-pill.active { background: var(--accent-red); }
-    .toggle-pill::after {
-      content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
-      background: white; border-radius: 50%; transition: 0.2s;
-    }
-    .toggle-pill.active::after { transform: translateX(18px); }
-
-    .timeline-slider { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-    .timeline-slider input[type=range] { accent-color: var(--accent-red); cursor: pointer; width: 130px; }
-
-    /* Card styling */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--bg-card-border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      position: relative;
-    }
-    .card-title {
-      font-size: 12px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 10px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-
-    /* Map container */
-    .map-container { min-height: 480px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-    #map-svg { width: 100%; height: 420px; cursor: grab; }
-    #map-svg:active { cursor: grabbing; }
-
-    .country {
-      stroke: #0b0f19;
-      stroke-width: 0.6px;
-      transition: fill 0.3s ease, fill-opacity 0.3s ease, filter 0.15s, stroke-width 0.15s;
-      cursor: pointer;
-    }
- 
-    .country:hover { stroke: #ffffff; stroke-width: 1.5px; filter: brightness(1.2); }
-    .country.selected-1 { stroke: var(--accent-blue) !important; stroke-width: 2.2px !important; }
-    .country.selected-2 { stroke: var(--accent-red) !important; stroke-width: 2.2px !important; }
-    .country.outlier-highlighted { stroke: var(--accent-yellow) !important; stroke-width: 1.8px !important; }
-    .country.selected-country { stroke: #ffffff; stroke-width: 1.5px; filter: brightness(1.2);}
-
-    /* Map zoom buttons */
-    .zoom-controls {
-      position: absolute; top: 45px; right: 20px;
-      display: flex; flex-direction: column; gap: 4px; z-index: 10;
-    }
-    .zoom-btn {
-      width: 28px; height: 28px; background: var(--bg-control);
-      border: 1px solid var(--border-control); color: var(--text-main);
-      border-radius: 4px; display: flex; align-items: center; justify-content: center;
-      font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s;
-    }
-    .zoom-btn:hover { background: #334155; border-color: #64748b; }
-
-    /* Floating 3x3 diamond bivariate legend */
-    .bivariate-legend-wrapper {
-      position: absolute;
-      bottom: 48px;
-      right: 22px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid var(--border-control);
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: none;
-      z-index: 15;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
-    }
-
-    /* Right sidebar */
-    .sidebar { display: flex; flex-direction: column; gap: 16px; }
-
-    .description-box {
-      line-height: 1.65;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-top: 4px;
-    }
-    .description-box p { text-align: justify; }
-    .description-highlight {
-      background: rgba(56, 189, 248, 0.08);
-      border-left: 3px solid var(--accent-blue);
-      padding: 8px 10px;
-      border-radius: 4px;
-      font-size: 11.5px;
-      color: var(--text-main);
-    }
-
-    /* Middle row: Line chart + Cleveland dot plot */
-    .middle-charts {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-gap: 16px;
-    }
-
-    /* Bottom row: Scatterplot + control panel */
-    .scatter-section {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      grid-gap: 20px;
-      padding: 18px 20px;
-    }
-    .scatter-main { display: flex; flex-direction: column; gap: 12px; }
-    .scatter-topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 14px; padding-bottom: 12px; border-bottom: 1px solid #1e293b;
-    }
-    .scatter-top-controls {
-      display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
-    }
-
-    /* Scatterplot side control panel */
-    .control-panel {
-      border-left: 1px solid var(--border-control);
-      padding-left: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .control-panel-header {
-      font-size: 14px; font-weight: 700; letter-spacing: 0.8px;
-      color: var(--text-main); text-transform: uppercase;
-    }
-    .control-group-box {
-      border: 1px solid var(--border-control);
-      background: rgba(30, 41, 59, 0.4);
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .control-group-title {
-      font-size: 11px; font-weight: 700; color: var(--text-muted);
-      text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .btn-action {
-      background: var(--bg-control);
-      border: 1px solid #475569;
-      color: var(--text-main);
-      padding: 7px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: 0.2s;
-    }
-    .btn-action:hover { background: #334155; border-color: var(--text-muted); }
-
-    .segmented-control {
-      display: inline-flex;
-      background: #0f172a;
-      border: 1px solid var(--border-control);
-      border-radius: 6px;
-      overflow: hidden;
-    }
-    .seg-btn {
-      padding: 5px 14px; font-size: 11px; font-weight: 600;
-      color: var(--text-muted); background: transparent;
-      border: none; cursor: pointer; transition: 0.2s;
-    }
-    .seg-btn.active { background: #334155; color: #fff; }
-
-    .checkbox-row {
-      display: flex; align-items: center; gap: 8px;
-      font-size: 12px; color: var(--text-main); cursor: pointer; user-select: none;
-    }
-    .checkbox-row input { accent-color: var(--accent-blue); width: 14px; height: 14px; cursor: pointer; }
-
-    .stats-readout {
-      display: flex; align-items: center; justify-content: space-between;
-      padding-top: 6px; border-top: 1px dashed var(--border-control);
-      font-size: 12px; color: var(--text-main);
-    }
-    .stats-pval { color: var(--text-muted); font-style: italic; font-size: 11.5px; }
-
-    /* Common SVG styles */
-    .axis-line { stroke: #475569; stroke-width: 1.2; }
-    .grid-line { stroke: #1e293b; stroke-dasharray: 3 3; }
-    .axis-label { fill: #94a3b8; font-size: 11px; }
-    .line-series { fill: none; stroke-width: 2.2px; }
-
-    /* Interactive floating tooltip */
-    #tooltip {
-      position: absolute; display: none; background: #0f172a;
-      border: 1px solid #475569; padding: 7px 11px; border-radius: 6px;
-      font-size: 11.5px; pointer-events: none; z-index: 1000;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.6); color: var(--text-main);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scatterplot — Recommended overlap fix</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+:root{--bg-main:#0b0f19;--bg-card:#151d30;--bg-card-border:#222f4c;--bg-control:#1e293b;--border-control:#334155;--text-main:#f1f5f9;--text-muted:#94a3b8;--accent-blue:#38bdf8;--accent-red:#f43f5e;--accent-green:#4ade80;--accent-yellow:#facc15}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{margin:0;padding:24px;background:var(--bg-main);color:var(--text-main);font-size:13px}
+.app{max-width:1300px;margin:0 auto}.heading{margin-bottom:18px}.heading h1{font-size:22px;margin:0 0 6px}.heading p{margin:0;color:var(--text-muted)}
+.card{background:var(--bg-card);border:1px solid var(--bg-card-border);border-radius:12px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:22px}
+.plot-area{min-width:0}.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid #1e293b;margin-bottom:12px}
+.timeline{display:flex;align-items:center;gap:8px;min-width:220px}.timeline input{flex:1;min-width:90px;accent-color:var(--accent-blue)}
+select,button{background:var(--bg-control);border:1px solid #475569;color:var(--text-main);padding:8px 10px;border-radius:6px;font-size:12px;max-width:100%;min-width:0}select{cursor:pointer}button{cursor:pointer}button:hover{background:#334155}
+/* Keep the long socioeconomic-factor control compact in split-screen/narrow layouts. */
+#scatter-factor-select{width:clamp(150px,22vw,220px);flex:0 1 clamp(150px,22vw,220px);min-width:0;text-overflow:ellipsis}
+#scatter-svg{width:100%;height:auto;display:block;min-height:320px;overflow:visible}.panel{border-left:1px solid var(--border-control);padding-left:18px;display:flex;flex-direction:column;gap:14px}.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;margin:0 0 2px}.group{border:1px solid var(--border-control);background:rgba(30,41,59,.4);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}.group-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}.segmented{display:flex;background:#0f172a;border:1px solid var(--border-control);border-radius:6px;overflow:hidden}.segmented button{border:0;border-radius:0;background:transparent;color:var(--text-muted);flex:1}.segmented button.active{background:#334155;color:#fff}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.row label{color:var(--text-muted)}.checkbox{display:flex;align-items:center;gap:8px;cursor:pointer}.checkbox input{accent-color:var(--accent-blue)}.hint{color:var(--text-muted);font-size:11px;line-height:1.5}.grid-line line{stroke:#1e293b;stroke-dasharray:3 3}#tooltip{position:fixed;display:none;background:#0f172a;border:1px solid #475569;padding:7px 11px;border-radius:6px;font-size:11.5px;pointer-events:none;z-index:1000;box-shadow:0 4px 14px rgba(0,0,0,.6);color:var(--text-main)}
+@media(max-width:850px){body{padding:12px}.card{grid-template-columns:1fr}.panel{border-left:0;border-top:1px solid var(--border-control);padding:16px 0 0}.toolbar{align-items:stretch}.toolbar>*{flex:1 1 190px}.heading h1{font-size:19px}}
+</style>
 </head>
 <body>
-
-<!-- Backdrop dimmer for forced socioeconomic factor selection -->
-<div id="focus-backdrop"></div>
-
-<!-- Shared tooltip element -->
-<div id="tooltip"></div>
-
-<div class="dashboard-container">
-
-  <!-- =========================================================================
-       1. TOP GLOBAL CONTROLS BAR (Year, Crime, Factor, Outliers, Bicolor Switch)
-       ========================================================================= -->
-  <header class="header-bar">
-    <div class="header-title">
-      <h1>EU - crime & socioeconomic explorer</h1>
-      <p>Eurostat Reported Crimes & Macroeconomic Factors (2008–2024)</p>
-    </div>
-
-    <div class="controls-group">
-      <div class="timeline-slider">
-        <span>2008</span>
-        <input type="range" id="year-slider" min="2008" max="2024" value="2022">
-        <strong id="year-val" style="color:var(--accent-red)">2022</strong>
-        <span>2024</span>
-      </div>
-
-      <!-- 13 Eurostat crime categories -->
-      <select class="select-box" id="crime-select">
-        <option value="Intentional homicide" selected>Intentional homicide</option>
-        <option value="Attempted intentional homicide">Attempted intentional homicide</option>
-        <option value="Serious assault">Serious assault</option>
-        <option value="Kidnapping">Kidnapping</option>
-        <option value="Sexual violence">Sexual violence</option>
-        <option value="Rape">Rape</option>
-        <option value="Sexual assault">Sexual assault</option>
-        <option value="Robbery">Robbery</option>
-        <option value="Burglary">Burglary</option>
-        <option value="Burglary of private residential premises">Burglary of private residential premises</option>
-        <option value="Theft">Theft</option>
-        <option value="Theft of a motorized vehicle or parts thereof">Theft of a motorized vehicle or parts thereof</option>
-        <option value="Unlawful acts involving controlled drugs or precursors">Unlawful acts involving controlled drugs or precursors</option>
-      </select>
-
-      <!-- 4 socioeconomic factors (muted by default until switch is turned ON) -->
-      <div id="factor-select-container" style="position: relative;">
-        <span class="factor-prompt-badge">Select a factor to continue ↓</span>
-        <select class="select-box muted-select" id="factor-select" disabled>
-          <option value="pps" selected>GDP per capita (PPS)</option>
-          <option value="unemployment">Unemployment rate (%)</option>
-          <option value="education">Tertiary educational attainment (%)</option>
-          <option value="poverty">People at risk of poverty or social exclusion (%)</option>
+<div class="app">
+  <header class="heading"><h1>EU Crime &amp; Socioeconomic Scatterplot</h1><p>Recommended overlap fix: transparency, draw order, and hover highlight. Reported crime and socioeconomic indicators, 2008–2024. Trendline removed.</p></header>
+  <section class="card">
+    <main class="plot-area">
+      <div class="toolbar">
+        <div class="timeline"><span>2008</span><input type="range" id="scatter-year-slider" min="2008" max="2024" value="2022"><strong id="scatter-year-val" style="color:var(--accent-red)">2022</strong><span>2024</span></div>
+        <select id="scatter-crime-select" aria-label="Crime category">
+          <option value="Intentional homicide" selected>Intentional homicide</option>
+          <option value="Attempted intentional homicide">Attempted intentional homicide</option>
+          <option value="Serious assault">Serious assault</option>
+          <option value="Kidnapping">Kidnapping</option>
+          <option value="Sexual violence">Sexual violence</option>
+          <option value="Rape">Rape</option>
+          <option value="Sexual assault">Sexual assault</option>
+          <option value="Robbery">Robbery</option>
+          <option value="Burglary">Burglary</option>
+          <option value="Burglary of private residential premises">Burglary of private residential premises</option>
+          <option value="Theft">Theft</option>
+          <option value="Theft of a motorized vehicle or parts thereof">Theft of a motorized vehicle or parts thereof</option>
+          <option value="Unlawful acts involving controlled drugs or precursors">Unlawful acts involving controlled drugs or precursors</option>
+        </select>
+        <select id="scatter-factor-select" aria-label="Socioeconomic factor">
+          <option value="pps" selected>GDP per capita (PPS)</option><option value="unemployment">Unemployment rate (%)</option><option value="education">Tertiary educational attainment (%)</option><option value="poverty">People at risk of poverty or social exclusion (%)</option>
         </select>
       </div>
-
-      <div class="toggle-wrapper">
-        <span>Mark outliers:</span>
-        <div class="toggle-pill" id="outlier-toggle" title="Dim non-outliers and keep outlier countries colored"></div>
-      </div>
-
-      <div class="toggle-wrapper" id="bicolor-toggle-wrapper">
-        <span>With socioeconomic factor:</span>
-        <div class="toggle-pill" id="bicolor-toggle" title="Switch to Bicolor Matrix Map"></div>
-      </div>
-    </div>
-  </header>
-
-  <!-- =========================================================================
-       2. CHOROPLETH MAP SECTION (Interactive Map of Europe)
-       ========================================================================= -->
-  <section class="card map-container">
-    <div class="card-title">
-      <span id="map-subtitle">Choropleth Map: Standardized Crime Rate by Country</span>
-      <span style="font-size:11px; color:var(--text-muted);">Scroll / Drag to Zoom & Pan</span>
-    </div>
-
-    <!-- Zoom & reset buttons -->
-    <div class="zoom-controls">
-      <button class="zoom-btn" id="zoom-in" title="Zoom In">+</button>
-      <button class="zoom-btn" id="zoom-out" title="Zoom Out">−</button>
-      <button class="zoom-btn" id="zoom-reset" title="Reset View">↺</button>
-    </div>
-
-    <svg id="map-svg"></svg>
-
-    <!-- 3x3 Bicolor diamond matrix legend (active when socioeconomic factor is enabled) -->
-    <div class="bivariate-legend-wrapper" id="map-legend-bivariate">
-      <svg width="155" height="115" viewBox="0 0 155 115">
-        <text x="77" y="12" fill="#f1f5f9" font-size="10" font-weight="600" text-anchor="middle">high</text>
-        <text x="77" y="111" fill="#94a3b8" font-size="10" font-weight="600" text-anchor="middle">low</text>
-        <text x="27" y="61" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="end">crime</text>
-        <text x="127" y="56" fill="#f474c9" font-size="9.5" font-weight="600" text-anchor="start">soc.</text>
-        <text x="127" y="66" fill="#f474c9" font-size="9.5" font-weight="600" text-anchor="start">factor</text>
-
-        <g transform="translate(77, 58) rotate(-45) translate(-30, -30)">
-          <rect x="0"  y="0" width="20" height="20" fill="#74C9F4" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="20" y="0" width="20" height="20" fill="#7A8FE4" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="40" y="0" width="20" height="20" fill="#8055D5" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="0"  y="20" width="20" height="20" fill="#AED9EE" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="20" y="20" width="20" height="20" fill="#B49FDE" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="40" y="20" width="20" height="20" fill="#BA65CF" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="0"  y="40" width="20" height="20" fill="#E8E8E8" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="20" y="40" width="20" height="20" fill="#EEAED9" stroke="#0b0f19" stroke-width="0.8"/>
-          <rect x="40" y="40" width="20" height="20" fill="#F474C9" stroke="#0b0f19" stroke-width="0.8"/>
-        </g>
-      </svg>
-    </div>
-
-    <!-- Map footer: Standard univariate scale (active by default) -->
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding-top:6px; border-top:1px solid #1e293b; min-height:26px;">
-      <span style="font-size:11px; color:var(--text-muted);" id="map-unit-label">Unit of measure: Reported offenses per 100,000 inhabitants</span>
-
-      <div id="map-legend-univariate" style="display:flex; align-items:center; gap:4px;">
-        <span style="font-size:10px; color:var(--text-muted); margin-right:4px;">Legend: Low</span>
-        <div style="width:24px; height:8px; background:#fed7aa; border-radius:2px;"></div>
-        <div style="width:24px; height:8px; background:#fb923c; border-radius:2px;"></div>
-        <div style="width:24px; height:8px; background:#ea580c; border-radius:2px;"></div>
-        <div style="width:24px; height:8px; background:#9a3412; border-radius:2px;"></div>
-        <div style="width:24px; height:8px; background:#7c2d12; border-radius:2px;"></div>
-        <span style="font-size:10px; color:var(--text-muted); margin-left:4px;">High</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       3. RIGHT SIDEBAR (Context & Methodology)
-       ========================================================================= -->
-  <aside class="sidebar">
-    <div class="card" style="height: 100%; display: flex; flex-direction: column;">
-      <div class="card-title">Description</div>
-      <div class="description-box">
-        <p>
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla eleifend, nibh quis imperdiet tincidunt, erat elit finibus mi, a faucibus tortor est nec massa. Mauris pharetra feugiat dui vitae dictum.
-        </p>
-        <p>
-          Etiam efficitur pellentesque est, ac aliquam lectus molestie id. In lobortis ipsum nec egestas fermentum. In nec justo ac magna vehicula feugiat vehicula eu libero. In nec posuere massa.
-        </p>
-        <div class="description-highlight">
-          <strong>Methodological Note:</strong> All metrics in the Cleveland Dot Plot are normalized on a 0–100 percentile scale across EU member states to allow direct visual comparison across different units.
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- =========================================================================
-       4. MIDDLE ROW: LINE CHART & CLEVELAND DOT PLOT
-       ========================================================================= -->
-  <div class="middle-charts">
-    <!-- Trend line chart across time (2008–2024) -->
-    <section class="card">
-      <div class="card-title">Line Chart of Given Trend (2008 – 2024)</div>
-      <svg id="trend-svg" width="100%" height="230" viewBox="0 0 500 230">
-        <line class="grid-line" x1="45" y1="35" x2="440" y2="35"/>
-        <line class="grid-line" x1="45" y1="85" x2="440" y2="85"/>
-        <line class="grid-line" x1="45" y1="135" x2="440" y2="135"/>
-        <line class="axis-line" x1="45" y1="185" x2="440" y2="185"/>
-        <line class="axis-line" x1="45" y1="25" x2="45" y2="185"/>
-
-        <text class="axis-label" x="45" y="205">2008</text>
-        <text class="axis-label" x="145" y="205">2012</text>
-        <text class="axis-label" x="245" y="205">2016</text>
-        <text class="axis-label" x="345" y="205">2020</text>
-        <text class="axis-label" x="425" y="205">2024</text>
-
-        <polyline class="line-series" stroke="var(--accent-blue)"
-          points="45,120 105,85 165,110 235,130 305,115 375,105 435,95"/>
-        <circle cx="435" cy="95" r="4" fill="var(--accent-blue)"/>
-        <text x="442" y="99" fill="var(--accent-blue)" font-size="11" font-weight="600">Germany</text>
-
-        <polyline class="line-series" stroke="var(--accent-red)"
-          points="45,80 105,100 165,115 235,90 305,140 375,160 435,170"/>
-        <circle cx="235" cy="90" r="4.5" fill="var(--accent-red)"/>
-        <circle cx="435" cy="170" r="4" fill="var(--accent-red)"/>
-        <text x="442" y="174" fill="var(--accent-red)" font-size="11" font-weight="600">France</text>
-
-        <g transform="translate(215, 42)">
-          <rect x="0" y="0" width="105" height="34" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1"/>
-          <text x="8" y="13" fill="#94a3b8" font-size="9.5">2016 Peak</text>
-          <text x="8" y="26" fill="#f1f5f9" font-size="10.5" font-weight="bold">France: 242.5</text>
-        </g>
-      </svg>
-    </section>
-
-    <!-- Cleveland Dot Plot (Normalized comparison across metrics) -->
-    <section class="card">
-      <div class="card-title">
-        <span>Multi-Factor Comparison (Cleveland Dot Plot)</span>
-      </div>
-      <svg id="cleveland-svg" width="100%" height="230" viewBox="0 0 500 230"></svg>
-    </section>
-  </div>
-
-  <!-- =========================================================================
-       5. BOTTOM ROW: SCATTERPLOT + CONTROL PANEL + R/EXCEL STYLE LEGEND
-       ========================================================================= -->
-  <section class="card scatter-section">
-    <div class="scatter-main">
-      <!-- Independent top controls for scatterplot -->
-      <div class="scatter-topbar">
-       
-
-        <div class="scatter-top-controls">
-           <div class="timeline-slider">
-          <span>2008</span>
-          <input type="range" id="scatter-year-slider" min="2008" max="2024" value="2022">
-          <strong id="scatter-year-val" style="color:var(--accent-red)">2022</strong>
-          <span>2024</span>
-        </div>
-          <select class="select-box" id="scatter-crime-select">
-            <option value="Intentional homicide" selected>Intentional homicide</option>
-            <option value="Attempted intentional homicide">Attempted intentional homicide</option>
-            <option value="Serious assault">Serious assault</option>
-            <option value="Kidnapping">Kidnapping</option>
-            <option value="Sexual violence">Sexual violence</option>
-            <option value="Rape">Rape</option>
-            <option value="Sexual assault">Sexual assault</option>
-            <option value="Robbery">Robbery</option>
-            <option value="Burglary">Burglary</option>
-            <option value="Burglary of private residential premises">Burglary of private residential premises</option>
-            <option value="Theft">Theft</option>
-            <option value="Theft of a motorized vehicle or parts thereof">Theft of a motorized vehicle or parts thereof</option>
-            <option value="Unlawful acts involving controlled drugs or precursors">Unlawful acts involving controlled drugs or precursors</option>
-          </select>
-
-          <select class="select-box" id="scatter-factor-select">
-            <option value="pps" selected>GDP per capita (PPS)</option>
-            <option value="unemployment">Unemployment rate (%)</option>
-            <option value="education">Tertiary educational attainment (%)</option>
-            <option value="poverty">People at risk of poverty or social exclusion (%)</option>
-          </select>
-
-          <div class="toggle-wrapper">
-            <span>Mark outliers:</span>
-            <div class="toggle-pill" id="scatter-outlier-toggle" title="Highlight outliers with a yellow ring"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Scatterplot SVG canvas with reserved margin on the right for the legend -->
-      <svg id="scatter-svg" width="100%" height="360" viewBox="0 0 780 360"></svg>
-    </div>
-
-    <!-- Scatterplot sidebar control panel -->
-    <aside class="control-panel">
-      <div class="control-panel-header">Control Panel</div>
-
-      <!-- AXIS: Swap axes and toggle scale types -->
-      <div class="control-group-box">
-        <div class="control-group-title">Axis</div>
-        <button class="btn-action" id="btn-switch-axes">
-          <span>⇄</span> Switch X and Y
-        </button>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
-          <span style="font-size:12px; color:var(--text-muted);">Scale:</span>
-          <div class="segmented-control" id="scale-segmented">
-            <button class="seg-btn active" data-scale="lin">LIN</button>
-            <button class="seg-btn" data-scale="log">LOG</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- POINTS: Clustering colors and size encoding -->
-      <div class="control-group-box">
-        <div class="control-group-title">Points</div>
-        <label style="font-size:11.5px; color:var(--text-muted);">Color by (clusters):</label>
-        <select class="select-box" id="scatter-color-select" style="width:100%; max-width:100%;">
-          <option value="regions" selected>Geographical regions</option>
-          <option value="eurozone">Eurozone</option>
-          <option value="none">None (Uniform)</option>
-        </select>
-        <label class="checkbox-row" style="margin-top:4px;">
-          <input type="checkbox" id="chk-pop-size" checked>
-          <span>Size per population</span>
-        </label>
-      </div>
-
-      <!-- TRENDLINE: Regression model type and statistical summary -->
-      <div class="control-group-box">
-        <div class="control-group-title">Trendline</div>
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <span style="font-size:12px; color:var(--text-muted);">Type:</span>
-          <select class="select-box" id="scatter-trend-select" style="flex:1;">
-            <option value="loess" selected>Curve (LOESS)</option>
-            <option value="linear">Linear</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-        <div class="stats-readout" id="trend-stats">
-          <span><strong>R²</strong> = <span id="r2-val">0.00</span></span>
-          <span class="stats-pval" id="pval-text">n/a</span>
-        </div>
-      </div>
+      <svg id="scatter-svg" viewBox="0 0 780 360" role="img" aria-label="Scatterplot comparing crime and socioeconomic indicators"></svg>
+    </main>
+    <aside class="panel">
+      <h2>Control panel</h2>
+      <div class="group"><div class="group-title">Axis</div><button id="btn-switch-axes">⇄ Switch X and Y</button><div class="row"><label>Scale</label><div class="segmented" id="scale-segmented"><button class="active" data-scale="lin">LIN</button><button data-scale="log">LOG</button></div></div></div>
+      <div class="group"><div class="group-title">Points</div><label for="scatter-color-select">Color by</label><select id="scatter-color-select"><option value="regions" selected>Geographical regions</option><option value="eurozone">Eurozone</option><option value="none">None (Uniform)</option></select><label class="checkbox"><input type="checkbox" id="chk-pop-size" checked> Size by population</label><label class="checkbox"><input type="checkbox" id="scatter-outlier-toggle"> Mark outliers</label></div>
+      <p class="hint">In LOG mode, observations with zero or negative values on either axis are excluded because logarithmic scales cannot represent them. Points and outlier rings are clipped to the plotting area.</p>
     </aside>
   </section>
-
 </div>
-
-<!-- ===========================================================================
-     JAVASCRIPT LOGIC USING D3.JS v7
-     =========================================================================== -->
+<div id="tooltip"></div>
 <script>
   const tooltip = d3.select("#tooltip");
-
-  // ============================================================================
-  // STEP 1: EMBEDDED JSONL DATASETS & PARSING / JOINING LOGIC
-  // ============================================================================
    const RAW_CRIME_JSONL = `
 {"geo":"Austria","TIME_PERIOD":2008,"crime_category":"Intentional homicide","crime_rate":0.7,"pps":31853.9,"education":17.9,"poverty":15.2,"unemployment":"NA","is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Austria","TIME_PERIOD":2009,"crime_category":"Intentional homicide","crime_rate":0.61,"pps":30722.4,"education":18.9,"poverty":14.5,"unemployment":5.7,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
@@ -6645,11 +6076,8 @@
     "Sweden": "SWE"
   };
 
-  const SELECTED_ISO3_CLASSES = {
-    "DEU": "selected-1",
-    "FRA": "selected-2"
-  };
 
+  const SELECTED_ISO3_CLASSES = {"DEU":"selected-1","FRA":"selected-2"};
   function parseNumberOrNaN(val) {
     if (val === null || val === undefined || val === "" || String(val).toUpperCase() === "NA") {
       return NaN;
@@ -6733,6 +6161,7 @@
       const isOutlier = best.is_outlier_crime || (factorKey === "pps" && best.is_outlier_pps);
 
       snapshot[best.iso3] = {
+        iso3: best.iso3,
         geo: best.geo,
         name: best.geo,
         year: best.year,
@@ -6769,386 +6198,15 @@
     return snapshot;
   }
 
-  const MAX_SELECTED_COUNTRIES = 4;
-  const uiState = {
-    year: 2022,
-    crimeCategory: "Intentional homicide",
-    factorKey: "pps",
-    markOutliers: false,
-    scatterYear: 2022,
-    scatterCrimeCategory: "Intentional homicide",
-    scatterFactorKey: "pps",
-    scatterMarkOutliers: false,
-    selectedCountries: [], // ISO3 coding, e. g. ["DEU", "FRA"]
-    selectionNotice: ""    // temporal message for tooltip, if adding a 5th state was attempted
-  };
 
-  let countryDataset = buildDatasetSnapshot(uiState.year, uiState.crimeCategory, uiState.factorKey);
-
-  // ============================================================================
-  // STEP 2: MAP LOGIC (Univariate vs. Bicolor Bivariate Matrix + Mark Outliers)
-  // ============================================================================
-  let isBivariateMode = false;
-
-  const univariateColorScale = d3.scaleThreshold()
-    .domain([0.5, 0.75, 1.0, 1.25])
-    .range(["#fed7aa", "#fb923c", "#ea580c", "#9a3412", "#7c2d12"]);
-
-  const bivariatePalette = [
-    ["#E8E8E8", "#EEAED9", "#F474C9"],
-    ["#AED9EE", "#B49FDE", "#BA65CF"],
-    ["#74C9F4", "#7A8FE4", "#8055D5"]
-  ];
-
-  function getBivariateColor(crimePct, factorPct) {
-    const r = crimePct < 34 ? 0 : (crimePct < 67 ? 1 : 2);
-    const c = factorPct < 34 ? 0 : (factorPct < 67 ? 1 : 2);
-    return bivariatePalette[r][c];
-  }
-
-  const mapSvg = d3.select("#map-svg");
-  const mapWidth = mapSvg.node().getBoundingClientRect().width || 800;
-  const mapHeight = 420;
-  mapSvg.attr("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
-
-  const projection = d3.geoMercator()
-    .center([13, 54])
-    .scale(680)
-    .translate([mapWidth / 2, mapHeight / 2]);
-
-  const path = d3.geoPath().projection(projection);
-  const mapGroup = mapSvg.append("g");
-
-  const zoom = d3.zoom()
-    .scaleExtent([0.8, 8])
-    .on("zoom", (event) => mapGroup.attr("transform", event.transform));
-
-  mapSvg.call(zoom);
-
-  d3.select("#zoom-in").on("click", () => mapSvg.transition().duration(300).call(zoom.scaleBy, 1.4));
-  d3.select("#zoom-out").on("click", () => mapSvg.transition().duration(300).call(zoom.scaleBy, 0.7));
-  d3.select("#zoom-reset").on("click", () => mapSvg.transition().duration(400).call(zoom.transform, d3.zoomIdentity));
-function syncMapSelectionClasses() {
-  mapGroup.selectAll("path.country")
-    .classed("selected-country", d => uiState.selectedCountries.includes(d.id));
-}
-
-function toggleCountrySelection(iso3, label, event) {
-  if (!iso3) return;
-
-  const idx = uiState.selectedCountries.indexOf(iso3);
-  uiState.selectionNotice = "";
-
-  if (idx !== -1) {
-    // 2. click -> exclude from the list
-    uiState.selectedCountries.splice(idx, 1);
-  } else {
-    // 1. click -> include to the list
-    if (uiState.selectedCountries.length >= MAX_SELECTED_COUNTRIES) {
-      uiState.selectionNotice = `Max ${MAX_SELECTED_COUNTRIES} countries can be selected. Click a selected country to remove it.`;
-      tooltip.style("display", "block")
-        .style("left", (event.pageX + 12) + "px")
-        .style("top", (event.pageY - 28) + "px")
-        .html(`<strong>${label}</strong><br/><span style="color:#facc15;font-weight:600;">⚠ ${uiState.selectionNotice}</span>`);
-      return;
-    }
-    uiState.selectedCountries.push(iso3);
-  }
-
-  syncMapSelectionClasses();
-
-  // You can add graph updates here:
-  // updateTrendChart(uiState.selectedCountries);
-  // updateClevelandPlot(uiState.selectedCountries);
-  // renderScatterplot();
-}
-  function updateMapColors() {
-    countryDataset = buildDatasetSnapshot(uiState.year, uiState.crimeCategory, uiState.factorKey);
-
-    mapGroup.selectAll("path.country")
-      .attr("class", d => {
-        const info = countryDataset[d.id];
-        const classes = ["country"];
-        if (info && info.class) classes.push(info.class);
-        if (uiState.markOutliers && info && info.isOutlier) classes.push("outlier-highlighted");
-        return classes.join(" ");
-      })
-      .attr("fill", d => {
-        const info = countryDataset[d.id];
-        if (!info || !Number.isFinite(info.val)) return "#1e293b";
-        if (uiState.markOutliers && !info.isOutlier) return "#161e31";
-        return isBivariateMode
-          ? getBivariateColor(info.crimePercentile, info.factorPercentile)
-          : univariateColorScale(info.val);
-      })
-      .attr("fill-opacity", d => {
-        const info = countryDataset[d.id];
-        if (!info || !Number.isFinite(info.val)) return 0.6;
-        if (uiState.markOutliers && !info.isOutlier) return 0.35;
-        return 1;
-      });
-
-    d3.select("#map-legend-univariate").style("display", isBivariateMode ? "none" : "flex");
-    d3.select("#map-legend-bivariate").style("display", isBivariateMode ? "block" : "none");
-
-    const factorText = d3.select("#factor-select option:checked").text();
-    const outlierSuffix = uiState.markOutliers ? " [Outliers Marked]" : "";
-    d3.select("#map-subtitle").text(
-      isBivariateMode
-        ? `Bicolor Matrix Map (${uiState.year}): ${uiState.crimeCategory} × ${factorText}${outlierSuffix}`
-        : `Choropleth Map (${uiState.year}): ${uiState.crimeCategory}${outlierSuffix}`
-    );
-    syncMapSelectionClasses();
-  }
-
-  d3.json("https://raw.githubusercontent.com/leakyMirror/map-of-europe/master/TopoJSON/europe.topojson")
-    .then(data => {
-      const countries = topojson.feature(data, data.objects.europe).features;
-     mapGroup.selectAll("path")
-        .data(countries)
-        .enter()
-        .append("path")
-        .attr("class", d => {
-          const info = countryDataset[d.id];
-          return "country " + (info && info.class ? info.class : "");
-        })
-        .attr("d", path)
-        .on("click", (event, d) => {
-          const info = countryDataset[d.id];
-          const label = (info && info.name) || (d.properties && d.properties.NAME) || d.id;
-          toggleCountrySelection(d.id, label, event);
-        })
-        .on("mouseover", (event, d) => {
-          const info = countryDataset[d.id];
-          const label = (info && info.name) || (d.properties && d.properties.NAME) || d.id;
-          const isSelected = uiState.selectedCountries.includes(d.id);
-          const selectedBadge = isSelected
-            ? `<br/><span style="color:#38bdf8;font-weight:600;">✓ Selected (${uiState.selectedCountries.length}/${MAX_SELECTED_COUNTRIES}) – click to remove</span>`
-            : "";
-          const noticeBadge = uiState.selectionNotice
-            ? `<br/><span style="color:#facc15;font-weight:600;">⚠ ${uiState.selectionNotice}</span>`
-            : "";
-
-          if (!info || !Number.isFinite(info.val)) {
-            tooltip.style("display", "block")
-              .html(`<strong>${label}</strong><br/>No data for ${uiState.year}${selectedBadge}${noticeBadge}`);
-            return;
-          }
-          const outlierBadge = info.isOutlier ? `<br/><span style="color:#facc15;font-weight:600;">★ Outlier</span>` : "";
-          tooltip.style("display", "block")
-            .html(
-              isBivariateMode
-                ? `<strong>${info.name}</strong> (${info.year})${outlierBadge}${selectedBadge}${noticeBadge}<br/>Crime rate: ${info.val} (pct: ${info.crimePercentile})<br/>Factor (${uiState.factorKey}): ${Number.isFinite(info.factor) ? info.factor : "NA"} (pct: ${info.factorPercentile})`
-                : `<strong>${info.name}</strong> (${info.year})${outlierBadge}${selectedBadge}${noticeBadge}<br/>Rate: ${info.val} / 100k inhab.`
-            );
-        })
-        .on("mousemove", (event) => {
-          tooltip.style("left", (event.pageX + 12) + "px").style("top", (event.pageY - 28) + "px");
-        })
-        .on("mouseout", () => {
-          uiState.selectionNotice = "";
-          tooltip.style("display", "none");
-        });
-
-
-      updateMapColors();
-    });
-
-  // ============================================================================
-  // STEP 3: WORKFLOW FOR DIMMED SCREEN & FORCED FACTOR SELECTION
-  // ============================================================================
-  const bicolorToggle = d3.select("#bicolor-toggle");
-  const bicolorWrapper = d3.select("#bicolor-toggle-wrapper");
-  const factorSelect = d3.select("#factor-select");
-  const factorContainer = d3.select("#factor-select-container");
-  const backdrop = d3.select("#focus-backdrop");
-
-  function openFactorPromptModal() {
-    backdrop.classed("visible", true);
-    bicolorWrapper.classed("elevated-focus", true);
-    factorContainer.classed("elevated-focus", true);
-    factorSelect
-      .classed("muted-select", false)
-      .classed("highlight-prompt", true)
-      .attr("disabled", null);
-
-    const selectNode = factorSelect.node();
-    selectNode.focus();
-    if (typeof selectNode.showPicker === "function") {
-      try {
-        selectNode.showPicker();
-      } catch (e) {
-        selectNode.size = 4;
-      }
-    } else {
-      selectNode.size = 4;
-    }
-  }
-
-  function closeFactorPromptModal() {
-    backdrop.classed("visible", false);
-    bicolorWrapper.classed("elevated-focus", false);
-    factorContainer.classed("elevated-focus", false);
-    factorSelect.classed("highlight-prompt", false);
-    factorSelect.node().size = 1;
-  }
-
-  bicolorToggle.on("click", function() {
-    const turningOn = !d3.select(this).classed("active");
-    d3.select(this).classed("active", turningOn);
-
-    if (turningOn) {
-      isBivariateMode = true;
-      updateMapColors();
-      openFactorPromptModal();
-    } else {
-      isBivariateMode = false;
-      closeFactorPromptModal();
-      factorSelect.classed("muted-select", true).attr("disabled", true);
-      updateMapColors();
-    }
-  });
-
-  factorSelect.on("change", function() {
-    uiState.factorKey = this.value;
-    closeFactorPromptModal();
-    updateMapColors();
-  });
-
-  factorSelect.on("click", function() {
-    if (backdrop.classed("visible") && this.size > 1) {
-      uiState.factorKey = this.value;
-      closeFactorPromptModal();
-      updateMapColors();
-    }
-  });
-
-  // ============================================================================
-  // STEP 4: CLEVELAND DOT PLOT (Dumbbell Plot with Vertical Dashed EU Average Line)
-  // ============================================================================
-  const clevelandSvg = d3.select("#cleveland-svg");
-  const clevelandMetrics = [
-    { label: "GDP",           deu: 76, fra: 68, eu: 50 },
-    { label: "Education",     deu: 55, fra: 66, eu: 50 },
-    { label: "Unemployment",  deu: 32, fra: 54, eu: 50 },
-    { label: "Poverty",       deu: 42, fra: 49, eu: 50 },
-    { label: "Crime category",deu: 58, fra: 68, eu: 50 }
-  ];
-
-  const xCleve = d3.scaleLinear().domain([0, 100]).range([120, 465]);
-  const yCleve = d3.scalePoint()
-    .domain(clevelandMetrics.map(d => d.label))
-    .range([42, 175])
-    .padding(0.45);
-
-  clevelandSvg.append("line")
-    .attr("class", "axis-line")
-    .attr("x1", 120).attr("y1", 195)
-    .attr("x2", 465).attr("y2", 195);
-
-  [0, 50, 100].forEach(tick => {
-    clevelandSvg.append("text")
-      .attr("class", "axis-label")
-      .attr("x", xCleve(tick))
-      .attr("y", 212)
-      .attr("text-anchor", "middle")
-      .text(tick);
-  });
-
-  const cleveRows = clevelandSvg.selectAll(".cleve-row")
-    .data(clevelandMetrics)
-    .enter()
-    .append("g")
-    .attr("transform", d => `translate(0, ${yCleve(d.label)})`);
-
-  cleveRows.append("line")
-    .attr("x1", 120).attr("y1", 0)
-    .attr("x2", 465).attr("y2", 0)
-    .attr("stroke", "#222f4c")
-    .attr("stroke-width", 1.5);
-
-  cleveRows.append("line")
-    .attr("x1", d => xCleve(Math.min(d.deu, d.fra)))
-    .attr("x2", d => xCleve(Math.max(d.deu, d.fra)))
-    .attr("y1", 0).attr("y2", 0)
-    .attr("stroke", "#475569")
-    .attr("stroke-width", 2);
-
-  cleveRows.append("text")
-    .attr("class", "axis-label")
-    .attr("x", 105)
-    .attr("y", 4)
-    .attr("text-anchor", "end")
-    .text(d => d.label);
-
-  clevelandSvg.append("line")
-    .attr("x1", xCleve(50))
-    .attr("x2", xCleve(50))
-    .attr("y1", 16)
-    .attr("y2", 195)
-    .attr("stroke", "#94a3b8")
-    .attr("stroke-width", 1.4)
-    .attr("stroke-dasharray", "4 4");
-
-  cleveRows.append("circle")
-    .attr("cx", d => xCleve(d.deu))
-    .attr("cy", 0)
-    .attr("r", 5)
-    .attr("fill", "var(--accent-blue)");
-
-  cleveRows.append("rect")
-    .attr("x", d => xCleve(d.fra) - 4.5)
-    .attr("y", -4.5)
-    .attr("width", 9)
-    .attr("height", 9)
-    .attr("rx", 2)
-    .attr("fill", "var(--accent-red)");
-
-  const cleveLegend = clevelandSvg.append("g").attr("transform", "translate(145, 224)");
-  cleveLegend.append("circle").attr("cx", 0).attr("cy", -4).attr("r", 4).attr("fill", "var(--accent-blue)");
-  cleveLegend.append("text").attr("x", 8).attr("y", 0).attr("fill", "var(--accent-blue)").attr("font-size", "11px").text("Germany");
-  cleveLegend.append("rect").attr("x", 80).attr("y", -8).attr("width", 8).attr("height", 8).attr("rx", 2).attr("fill", "var(--accent-red)");
-  cleveLegend.append("text").attr("x", 93).attr("y", 0).attr("fill", "var(--accent-red)").attr("font-size", "11px").text("France");
-  cleveLegend.append("line").attr("x1", 155).attr("x2", 175).attr("y1", -4).attr("y2", -4).attr("stroke", "#94a3b8").attr("stroke-width", 1.4).attr("stroke-dasharray", "3 3");
-  cleveLegend.append("text").attr("x", 181).attr("y", 0).attr("fill", "#94a3b8").attr("font-size", "11px").text("EU average");
-
-  // ============================================================================
-  // STEP 5: BOTTOM SCATTERPLOT WITH REAL R² & FACTOR-AWARE OUTLIERS
-  // ============================================================================
+  const uiState = {scatterYear:2022,scatterCrimeCategory:"Intentional homicide",scatterFactorKey:"pps",scatterMarkOutliers:false};
   const scatterSvg = d3.select("#scatter-svg");
-  const sMargin = { top: 25, right: 185, bottom: 45, left: 60 };
+  const sMargin = {top:25,right:185,bottom:45,left:60};
   const sWidth = 780 - sMargin.left - sMargin.right;
   const sHeight = 360 - sMargin.top - sMargin.bottom;
-
-  const scatterG = scatterSvg.append("g")
-    .attr("transform", `translate(${sMargin.left},${sMargin.top})`);
-
-  let scatterState = {
-    swapAxes: false,
-    scaleType: "lin",
-    colorBy: "regions",
-    sizeByPop: true,
-    trendType: "loess",
-    markOutliers: false
-  };
-
-  const regionColors = {
-    "West": "#38bdf8",
-    "North": "#4ade80",
-    "South": "#facc15",
-    "East": "#f43f5e"
-  };
-
-  function computeR2(points, xFn, yFn, predFn) {
-    const valid = points.filter(p => Number.isFinite(xFn(p)) && Number.isFinite(yFn(p)) && Number.isFinite(predFn(p)));
-    if (valid.length < 3) return null;
-    const yMean = d3.mean(valid, yFn);
-    const ssTot = d3.sum(valid, p => Math.pow(yFn(p) - yMean, 2));
-    const ssRes = d3.sum(valid, p => Math.pow(yFn(p) - predFn(p), 2));
-    if (ssTot === 0) return 0;
-    return Math.max(0, Math.min(1, 1 - ssRes / ssTot));
-  }
-
+  const scatterG = scatterSvg.append("g").attr("transform",`translate(${sMargin.left},${sMargin.top})`);
+  let scatterState = {swapAxes:false,scaleType:"lin",colorBy:"regions",sizeByPop:true,markOutliers:false};
+  const regionColors = {"West":"#38bdf8","North":"#4ade80","South":"#facc15","East":"#f43f5e"};
   function renderScatterplot() {
     scatterG.selectAll("*").remove();
 
@@ -7158,37 +6216,86 @@ function toggleCountrySelection(iso3, label, event) {
       uiState.scatterFactorKey
     );
 
-    const rawData = Object.values(snap).filter(d => Number.isFinite(d.crime) && Number.isFinite(d.factor));
-    if (rawData.length === 0) return;
+    const allData = Object.values(snap).filter(d => Number.isFinite(d.crime) && Number.isFinite(d.factor));
 
     const getX = d => scatterState.swapAxes ? d.factor : d.crime;
     const getY = d => scatterState.swapAxes ? d.crime : d.factor;
+    const isLog = scatterState.scaleType === "log";
+    // A logarithmic scale is undefined for zero/negative values. Exclude those
+    // records consistently from the plotted points and outlier rings.
+    const rawData = allData.filter(d => !isLog || (getX(d) > 0 && getY(d) > 0));
+    if (rawData.length === 0) {
+      scatterG.append("text")
+        .attr("x", sWidth / 2).attr("y", sHeight / 2)
+        .attr("text-anchor", "middle").attr("fill", "#94a3b8")
+        .text("No positive values available for logarithmic scale");
+      return;
+    }
 
     const factorLabel = d3.select(`#scatter-factor-select option[value="${uiState.scatterFactorKey}"]`).text();
     const xLabelText = scatterState.swapAxes ? factorLabel : uiState.scatterCrimeCategory;
     const yLabelText = scatterState.swapAxes ? uiState.scatterCrimeCategory : factorLabel;
 
-    const isLog = scatterState.scaleType === "log";
     const xExtent = d3.extent(rawData, getX);
     const yExtent = d3.extent(rawData, getY);
 
-    const xMin = isLog
-      ? Math.max(0.05, xExtent[0] * 0.85)
-      : Math.min(0, xExtent[0] * 0.9);
-    const yMin = isLog
-      ? Math.max(0.05, yExtent[0] * 0.85)
-      : Math.min(0, yExtent[0] * 0.9);
+    // Pad domains in transformed space for log axes; avoid zero/invalid bounds
+    // and ensure constant-valued datasets still get a usable domain.
+    const paddedDomain = (extent, logarithmic) => {
+      let [lo, hi] = extent;
+      if (logarithmic) {
+        lo = Math.max(Number.MIN_VALUE, lo);
+        hi = Math.max(lo * (1 + 1e-6), hi);
+        const logLo = Math.log(lo), logHi = Math.log(hi);
+        const pad = Math.max((logHi - logLo) * 0.06, 0.08);
+        return [Math.exp(logLo - pad), Math.exp(logHi + pad)];
+      }
+      if (lo === hi) {
+        const pad = Math.max(Math.abs(lo) * 0.08, 1);
+        return [lo - pad, hi + pad];
+      }
+      const pad = (hi - lo) * 0.06;
+      return [Math.min(0, lo - pad), hi + pad];
+    };
+    const xDomain = paddedDomain(xExtent, isLog);
+    const yDomain = paddedDomain(yExtent, isLog);
 
     const xScale = (isLog ? d3.scaleLog() : d3.scaleLinear())
-      .domain([xMin, xExtent[1] * 1.08])
+      .domain(xDomain)
       .range([0, sWidth]);
 
     const yScale = (isLog ? d3.scaleLog() : d3.scaleLinear())
-      .domain([yMin, yExtent[1] * 1.08])
+      .domain(yDomain)
       .range([sHeight, 0]);
+
+    // Clip marks and curves to the plot area so spline overshoot or predictions
+    // cannot paint outside the axes.
+    const clipId = "scatter-plot-clip";
+    scatterG.append("defs").append("clipPath").attr("id", clipId)
+      .append("rect").attr("x", 0).attr("y", 0)
+      .attr("width", sWidth).attr("height", sHeight);
 
     const rScale = d3.scaleSqrt().domain([0.5, 85]).range([4.5, 14]);
     const getRadius = d => scatterState.sizeByPop ? rScale(d.pop) : 6.5;
+
+    // Visual positions are separate from original data values used by axes and tooltips.
+    // When population sizing is off, equal-size marks can completely hide one another
+    // (notably Portugal/Italy in some year/category combinations). Apply a small,
+    // deterministic collision layout in screen space only; values and tooltips remain exact.
+    const pointPositions = new Map();
+    const basePositions = rawData.map((d, i) => {
+      const x = xScale(getX(d)), y = yScale(getY(d));
+      return { d, i, x, y, originalX: x, originalY: y, r: getRadius(d) };
+    });
+    if (!scatterState.sizeByPop && basePositions.length > 1) {
+      const simulation = d3.forceSimulation(basePositions)
+        .force("collide", d3.forceCollide(d => d.r + 1).strength(0.9).iterations(3))
+        .force("x", d3.forceX(d => d.originalX).strength(0.75))
+        .force("y", d3.forceY(d => d.originalY).strength(0.75))
+        .stop();
+      for (let tick = 0; tick < 70; tick++) simulation.tick();
+    }
+    basePositions.forEach(position => pointPositions.set(position.d, position));
 
     scatterG.append("g")
       .attr("class", "grid-line")
@@ -7224,79 +6331,15 @@ function toggleCountrySelection(iso3, label, event) {
       .attr("fill", "#f1f5f9").attr("font-size", "12px").attr("font-weight", "600")
       .text(yLabelText);
 
-    if (scatterState.trendType !== "none" && rawData.length >= 2) {
-      const tx = v => isLog ? Math.log(Math.max(1e-6, v)) : v;
-      const ty = v => isLog ? Math.log(Math.max(1e-6, v)) : v;
-      const invY = v => isLog ? Math.exp(v) : v;
-
-      const sorted = [...rawData].sort((a, b) => tx(getX(a)) - tx(getX(b)));
-      const xMean = d3.mean(sorted, d => tx(getX(d)));
-      const yMean = d3.mean(sorted, d => ty(getY(d)));
-      const num = d3.sum(sorted, d => (tx(getX(d)) - xMean) * (ty(getY(d)) - yMean));
-      const den = d3.sum(sorted, d => Math.pow(tx(getX(d)) - xMean, 2));
-      const slope = den !== 0 ? num / den : 0;
-      const intercept = yMean - slope * xMean;
-
-      if (scatterState.trendType === "linear") {
-        const x1 = d3.min(sorted, getX);
-        const x2 = d3.max(sorted, getX);
-        const y1 = invY(slope * tx(x1) + intercept);
-        const y2 = invY(slope * tx(x2) + intercept);
-
-        scatterG.append("line")
-          .attr("x1", xScale(x1)).attr("y1", yScale(y1))
-          .attr("x2", xScale(x2)).attr("y2", yScale(y2))
-          .attr("stroke", "#facc15")
-          .attr("stroke-width", 2.2)
-          .attr("stroke-dasharray", "6 4");
-
-        const r2 = computeR2(sorted, d => ty(getY(d)), d => ty(getY(d)), d => slope * tx(getX(d)) + intercept);
-        d3.select("#r2-val").text(r2 !== null ? r2.toFixed(2) : "n/a");
-        d3.select("#pval-text").text(sorted.length >= 3 ? `n = ${sorted.length}` : "n/a");
-      } else if (scatterState.trendType === "loess") {
-        const windowSize = Math.max(2, Math.round(sorted.length * 0.35));
-        const smoothed = sorted.map((d, idx) => {
-          const start = Math.max(0, idx - Math.floor(windowSize / 2));
-          const end = Math.min(sorted.length, start + windowSize);
-          const slice = sorted.slice(start, end);
-          return {
-            x: getX(d),
-            y: invY(d3.mean(slice, s => ty(getY(s)))),
-            yTrans: d3.mean(slice, s => ty(getY(s)))
-          };
-        });
-
-        const curveGenerator = d3.line()
-          .x(p => xScale(p.x))
-          .y(p => yScale(p.y))
-          .curve(d3.curveCatmullRom.alpha(0.5));
-
-        scatterG.append("path")
-          .datum(smoothed)
-          .attr("fill", "none")
-          .attr("stroke", "#facc15")
-          .attr("stroke-width", 2.5)
-          .attr("d", curveGenerator);
-
-        const r2 = computeR2(sorted, d => ty(getY(d)), d => ty(getY(d)), (_, i) => smoothed[i] ? smoothed[i].yTrans : NaN);
-        d3.select("#r2-val").text(r2 !== null ? r2.toFixed(2) : "n/a");
-        d3.select("#pval-text").text(sorted.length >= 3 ? `n = ${sorted.length}` : "n/a");
-      }
-      d3.select("#trend-stats").style("opacity", 1);
-    } else {
-      d3.select("#r2-val").text("—");
-      d3.select("#pval-text").text("off");
-      d3.select("#trend-stats").style("opacity", 0.35);
-    }
-
     if (scatterState.markOutliers) {
       scatterG.selectAll("circle.outlier-ring")
         .data(rawData.filter(d => d.isOutlier))
         .enter()
         .append("circle")
         .attr("class", "outlier-ring")
-        .attr("cx", d => xScale(getX(d)))
-        .attr("cy", d => yScale(getY(d)))
+        .attr("clip-path", `url(#${clipId})`)
+        .attr("cx", d => pointPositions.get(d)?.x ?? xScale(getX(d)))
+        .attr("cy", d => pointPositions.get(d)?.y ?? yScale(getY(d)))
         .attr("r", d => getRadius(d) + 4.5)
         .attr("fill", "none")
         .attr("stroke", "#facc15")
@@ -7304,24 +6347,28 @@ function toggleCountrySelection(iso3, label, event) {
         .attr("opacity", 0.95);
     }
 
+    // Draw large marks first and small marks last so smaller countries remain visible.
+    const renderData = [...rawData].sort((a, b) => getRadius(b) - getRadius(a));
     scatterG.selectAll("circle.data-point")
-      .data(rawData)
+      .data(renderData)
       .enter()
       .append("circle")
       .attr("class", "data-point")
-      .attr("cx", d => xScale(getX(d)))
-      .attr("cy", d => yScale(getY(d)))
+      .attr("clip-path", `url(#${clipId})`)
+      .attr("cx", d => pointPositions.get(d)?.x ?? xScale(getX(d)))
+      .attr("cy", d => pointPositions.get(d)?.y ?? yScale(getY(d)))
       .attr("r", d => getRadius(d))
       .attr("fill", d => {
         if (scatterState.colorBy === "regions") return regionColors[d.region] || "#f97316";
         if (scatterState.colorBy === "eurozone") return d.euro ? "#38bdf8" : "#f43f5e";
         return "#f97316";
       })
-      .attr("fill-opacity", d => (scatterState.markOutliers && !d.isOutlier) ? 0.55 : 0.88)
+      .attr("fill-opacity", d => (scatterState.markOutliers && !d.isOutlier) ? 0.42 : 0.68)
       .attr("stroke", "#0b0f19")
       .attr("stroke-width", 1.2)
       .style("cursor", "pointer")
-      .on("mouseover", (event, d) => {
+      .on("mouseover", function(event, d) {
+        d3.select(this).raise().attr("stroke", "#ffffff").attr("stroke-width", 2.4).attr("fill-opacity", 1);
         const outlierBadge = d.isOutlier ? `<br/><span style="color:#facc15;font-weight:600;">★ Outlier</span>` : "";
         tooltip.style("display", "block")
           .html(`<strong>${d.name}</strong> (${d.region})${outlierBadge}<br/>Crime: ${d.crime} | ${uiState.scatterFactorKey}: ${d.factor}<br/>Pop: ${d.pop}M`);
@@ -7329,7 +6376,11 @@ function toggleCountrySelection(iso3, label, event) {
       .on("mousemove", (event) => {
         tooltip.style("left", (event.pageX + 12) + "px").style("top", (event.pageY - 28) + "px");
       })
-      .on("mouseout", () => tooltip.style("display", "none"));
+       .on("mouseout", function() {
+        d3.select(this).attr("stroke", "#0b0f19").attr("stroke-width", 1.2)
+          .attr("fill-opacity", d => (scatterState.markOutliers && !d.isOutlier) ? 0.42 : 0.68);
+        tooltip.style("display", "none");
+      });
 
     let legendItems = [];
     let legendTitle = "";
@@ -7358,7 +6409,6 @@ function toggleCountrySelection(iso3, label, event) {
     if (scatterState.markOutliers) {
       legendItems.push({ label: "Outlier (ring)", color: "#facc15", isRing: true });
     }
-
     const legendG = scatterG.append("g")
       .attr("transform", `translate(${sWidth + 24}, 10)`);
 
@@ -7392,93 +6442,28 @@ function toggleCountrySelection(iso3, label, event) {
     itemRows.append("circle")
       .attr("cx", 4)
       .attr("cy", -4)
-      .attr("r", d => d.isRing ? 6 : 5)
-      .attr("fill", d => d.isRing ? "none" : d.color)
-      .attr("stroke", d => d.isRing ? "#facc15" : "#0b0f19")
-      .attr("stroke-width", d => d.isRing ? 2 : 1);
+      .attr("r", d => (d.isRing || d.isSelected) ? 6 : 5)
+      .attr("fill", d => (d.isRing || d.isSelected) ? "none" : d.color)
+      .attr("stroke", d => d.isRing ? "#facc15" : (d.isSelected ? "#38bdf8" : "#0b0f19"))
+      .attr("stroke-width", d => (d.isRing || d.isSelected) ? 2.5 : 1);
 
     itemRows.append("text")
       .attr("x", 16)
       .attr("y", 0)
-      .attr("fill", d => d.isRing ? "#facc15" : "#94a3b8")
+      .attr("fill", d => (d.isRing || d.isSelected) ? d.color : "#94a3b8")
       .attr("font-size", "11px")
       .text(d => d.label);
   }
 
   renderScatterplot();
-
-  // ============================================================================
-  // STEP 6: EVENT LISTENERS FOR GLOBAL & SCATTERPLOT CONTROLS
-  // ============================================================================
-  d3.select("#btn-switch-axes").on("click", () => {
-    scatterState.swapAxes = !scatterState.swapAxes;
-    renderScatterplot();
-  });
-
-  d3.selectAll("#scale-segmented .seg-btn").on("click", function() {
-    d3.selectAll("#scale-segmented .seg-btn").classed("active", false);
-    d3.select(this).classed("active", true);
-    scatterState.scaleType = d3.select(this).attr("data-scale");
-    renderScatterplot();
-  });
-
-  d3.select("#scatter-color-select").on("change", function() {
-    scatterState.colorBy = this.value;
-    renderScatterplot();
-  });
-
-  d3.select("#chk-pop-size").on("change", function() {
-    scatterState.sizeByPop = this.checked;
-    renderScatterplot();
-  });
-
-  d3.select("#scatter-trend-select").on("change", function() {
-    scatterState.trendType = this.value;
-    renderScatterplot();
-  });
-
-  d3.select("#scatter-outlier-toggle").on("click", function() {
-    const active = !d3.select(this).classed("active");
-    d3.select(this).classed("active", active);
-    scatterState.markOutliers = active;
-    uiState.scatterMarkOutliers = active;
-    renderScatterplot();
-  });
-
-  d3.select("#outlier-toggle").on("click", function() {
-    const active = !d3.select(this).classed("active");
-    d3.select(this).classed("active", active);
-    uiState.markOutliers = active;
-    updateMapColors();
-  });
-
-  d3.select("#crime-select").on("change", function() {
-    uiState.crimeCategory = this.value;
-    updateMapColors();
-  });
-
-  d3.select("#scatter-crime-select").on("change", function() {
-    uiState.scatterCrimeCategory = this.value;
-    renderScatterplot();
-  });
-
-  d3.select("#scatter-factor-select").on("change", function() {
-    uiState.scatterFactorKey = this.value;
-    renderScatterplot();
-  });
-
-  d3.select("#year-slider").on("input", function() {
-    uiState.year = Number(this.value);
-    d3.select("#year-val").text(this.value);
-    updateMapColors();
-  });
-
-  d3.select("#scatter-year-slider").on("input", function() {
-    uiState.scatterYear = Number(this.value);
-    d3.select("#scatter-year-val").text(this.value);
-    renderScatterplot();
-  });
+  d3.select("#btn-switch-axes").on("click",()=>{scatterState.swapAxes=!scatterState.swapAxes;renderScatterplot();});
+  d3.selectAll("#scale-segmented button").on("click",function(){d3.selectAll("#scale-segmented button").classed("active",false);d3.select(this).classed("active",true);scatterState.scaleType=d3.select(this).attr("data-scale");renderScatterplot();});
+  d3.select("#scatter-color-select").on("change",function(){scatterState.colorBy=this.value;renderScatterplot();});
+  d3.select("#chk-pop-size").on("change",function(){scatterState.sizeByPop=this.checked;renderScatterplot();});
+  d3.select("#scatter-outlier-toggle").on("change",function(){scatterState.markOutliers=this.checked;uiState.scatterMarkOutliers=this.checked;renderScatterplot();});
+  d3.select("#scatter-crime-select").on("change",function(){uiState.scatterCrimeCategory=this.value;renderScatterplot();});
+  d3.select("#scatter-factor-select").on("change",function(){uiState.scatterFactorKey=this.value;renderScatterplot();});
+  d3.select("#scatter-year-slider").on("input",function(){uiState.scatterYear=Number(this.value);d3.select("#scatter-year-val").text(this.value);renderScatterplot();});
 </script>
-
 </body>
 </html>
