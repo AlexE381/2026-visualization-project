@@ -35,6 +35,7 @@
       position: fixed;
       inset: 0;
       background: rgba(5, 8, 16, 0.82);
+      -webkit-backdrop-filter: blur(2px);
       backdrop-filter: blur(2px);
       z-index: 900;
       display: none;
@@ -63,6 +64,7 @@
       z-index: 500;
       grid-column: 1 / -1;
       background: rgba(21, 29, 48, 0.95);
+      -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       border: 1px solid var(--bg-card-border);
       border-radius: 10px;
@@ -7484,8 +7486,12 @@
     maltaZoomBadgeText.text(`~${ratio.toFixed(1)}× zoom`);
   }
 
+  // clickDistance/tapDistance: d3-zoom swallows the "click" after ANY pointer movement (default 0 px).
+  // Trackpads (MacBook) and fingers (iPad/iPhone) always jitter a little, so selection never fired there.
   const zoom = d3.zoom()
     .scaleExtent([0.8, 8])
+    .clickDistance(6)
+    .tapDistance(12)
     .on("zoom", (event) => {
       currentMapZoomK = event.transform.k;
       mapGroup.attr("transform", event.transform);
@@ -7532,17 +7538,18 @@
     mapSvg.selectAll("circle.malta-locator-ring")
       .classed("active-hover", hoveredIso === "MLT");
 
-    if (uiState.markOutliers) {
-      mapGroup.selectAll("path.country.outlier-bright").raise();
-      maltaInsetGroup.selectAll("path.malta-inset-path.outlier-bright").raise();
-    }
-    mapGroup.selectAll("path.country.selected-country").raise();
-    maltaInsetGroup.selectAll("path.malta-inset-path.selected-country").raise();
-    mapGroup.selectAll("path.country.hovered-country").raise();
-    maltaInsetGroup.selectAll("path.malta-inset-path.hovered-country").raise();
-
-    mapGroup.selectAll("circle.malta-locator-ring").raise();
-    maltaInsetGroup.selectAll(".malta-inset-overlay-badge").raise();
+    // Z-order (outlier < selected < hovered). selection.sort() moves a node ONLY if it is out of order, so repeated
+    // hover events do not re-insert the <path> under the cursor. (The old .raise() re-inserted it on every
+    // mouseover; the browser then fired mouseout/mouseover again and the click landed on a different node.)
+    const zRank = (d) => {
+      const iso = d._iso3 || resolveFeatureIso3(d);
+      let r = 0;
+      if (uiState.markOutliers && isCountryOutlierForMap(countryDataset[iso])) r = 1;
+      if (uiState.selectedCountries.includes(iso)) r = 2;
+      if (iso === hoveredIso) r = 3;
+      return r;
+    };
+    mapGroup.selectAll("path.country").sort((a, b) => zRank(a) - zRank(b));
 
     updateSelectionCounter();
     updateLollipopVisualStates();
