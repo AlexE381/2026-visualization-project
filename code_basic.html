@@ -25,6 +25,9 @@
       --accent-yellow: #facc15;    /* Southern Europe / Trendline / Outlier ring */
       --toggle-bg: #334155;
       --selection-border: #ff2e93; /* Dynamic per active palette */
+      --dummy-color: #64748b5a;        /* (legacy) */
+      --missing-base: #1b2231;         /* Missing-data hatch: background tone (set per palette by JS) */
+      --missing-stripe: #9aa7bb;       /* Missing-data hatch: stripe colour (set per palette by JS) */
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -195,7 +198,7 @@
 
     /* Map container (stretched downward for extra user space) */
     .map-container { min-height: 580px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-    #map-svg { width: 100%; height: 515px; cursor: grab; }
+    #map-svg { width: 100%; height: 540px; cursor: grab; }
     #map-svg:active { cursor: grabbing; }
 
     .country {
@@ -269,33 +272,28 @@
       fill: rgba(255, 255, 255, 0.14);
     }
 
-    /* Map footer: single-line rows whenever space permits */
+    /* Map footer: ONE line when it fits: unit | scale | missing data.
+       If it does not fit, "missing data" wraps to a second line (left-aligned). */
     .map-footer {
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 6px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;   /* tops of unit text, scale bar and "missing data" line up */
+      justify-content: flex-start;
+      gap: 6px 18px;
       margin-top: auto;
       padding-top: 8px;
       border-top: 1px solid #1e293b;
-      overflow: hidden;
     }
-    .map-footer-top-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: nowrap;
+    #map-unit-label {
+      font-size: 11px;
+      color: var(--text-muted);
       white-space: nowrap;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-    .map-footer-legend-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: nowrap;
-      width: 100%;
     }
     .missing-data-legend {
       display: inline-flex;
@@ -307,10 +305,10 @@
       flex-shrink: 0;
     }
     .missing-data-swatch {
-      width: 12px;
+      width: 14px;
       height: 12px;
       border-radius: 2px;
-      background-color: var(--toggle-bg);
+      background: repeating-linear-gradient(135deg, var(--missing-base) 0 3px, var(--missing-stripe) 3px 5px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       flex-shrink: 0;
     }
@@ -343,7 +341,7 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      flex: 1 1 auto;
+      flex: 0 1 190px;
       min-width: 120px;
       max-width: 220px;
       gap: 2px;
@@ -351,6 +349,7 @@
     .univariate-legend-bar {
       width: 100%;
       height: 10px;
+      margin-top: 2px;           /* fine-tune: bar top = top of the text */
       border-radius: 3px;
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
@@ -388,7 +387,7 @@
     /* Floating 3x3 bivariate matrix legend */
     .bivariate-legend-wrapper {
       position: absolute;
-      bottom: 62px;
+      bottom: 50px;
       right: 16px;
       background: rgba(15, 23, 42, 0.94);
       border: 1px solid var(--border-control);
@@ -474,7 +473,7 @@
       /* with the description hidden, map and lollipop grow taller as well */
       .dashboard-container.desc-collapsed .map-container,
       .dashboard-container.desc-collapsed .lollipop-container { min-height: 680px; }
-      .dashboard-container.desc-collapsed #map-svg { height: 620px; }
+      .dashboard-container.desc-collapsed #map-svg { height: 645px; }
     }
 
     .description-box {
@@ -580,6 +579,25 @@
     .scatter-top-controls {
       display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
     }
+
+    /* Scatterplot legends live UNDER the plot (HTML, constant font size) so the plot can use the full width */
+    .scatter-legends {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #1e293b;
+    }
+    .scatter-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 16px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .scatter-legend-title { font-weight: 700; color: var(--text-main); }
 
     /* Scatterplot side control panel */
     .control-panel {
@@ -817,25 +835,21 @@
       </svg>
     </div>
 
-    <!-- Map footer: Unit row on top, legend row (missing data + univariate min/max scale) directly below -->
+    <!-- Map footer: unit | scale (univariate only) | missing data - one line when it fits, otherwise "missing data" wraps left -->
     <div class="map-footer">
-      <div class="map-footer-top-row">
-        <span style="font-size:11px; color:var(--text-muted);" id="map-unit-label">Unit of measure: Reported offenses per 100,000 inhabitants</span>
+      <span id="map-unit-label">Unit of measure: Reported offenses per 100,000 inhabitants</span>
+
+      <div id="map-legend-univariate" class="univariate-legend-box">
+        <div id="univariate-gradient-bar" class="univariate-legend-bar"></div>
+        <div class="univariate-legend-bounds">
+          <span>Min: <strong id="legend-min-val">—</strong></span>
+          <span>Max: <strong id="legend-max-val">—</strong></span>
+        </div>
       </div>
 
-      <div class="map-footer-legend-row">
-        <div class="missing-data-legend">
-          <span class="missing-data-swatch"></span>
-          <span>missing data</span>
-        </div>
-
-        <div id="map-legend-univariate" class="univariate-legend-box">
-          <div id="univariate-gradient-bar" class="univariate-legend-bar"></div>
-          <div class="univariate-legend-bounds">
-            <span>Min: <strong id="legend-min-val">—</strong></span>
-            <span>Max: <strong id="legend-max-val">—</strong></span>
-          </div>
-        </div>
+      <div class="missing-data-legend">
+        <span class="missing-data-swatch"></span>
+        <span>missing data</span>
       </div>
     </div>
   </section>
@@ -878,7 +892,7 @@
           Etiam efficitur pellentesque est, ac aliquam lectus molestie id. In lobortis ipsum nec egestas fermentum. In nec justo ac magna vehicula feugiat vehicula eu libero. In nec posuere massa.
         </p>
         <div class="description-highlight">
-          <strong>Scale &amp; Missing Data Note:</strong> For each crime category, a single color scale is kept across 2008–2024 using all available records of that category. In <em>Excl. outliers</em> mode, scale bounds and Cleveland Dot Plot percentile ranks are calculated from non-outlier observations; crime outliers on the map are compared against the category mean and assigned the darkest shade if above average or the lightest shade if below average. Countries with missing values in the selected year are shaded slate gray (#334155).
+          <strong>Scale &amp; Missing Data Note:</strong> For each crime category, a single color scale is kept across 2008–2024 using all available records of that category. In <em>Excl. outliers</em> mode, scale bounds and Cleveland Dot Plot percentile ranks are calculated from non-outlier observations; crime outliers on the map are compared against the category mean and assigned the darkest shade if above average or the lightest shade if below average. Countries with missing values in the selected year are shown with a fine diagonal hatch whose colour adapts to the active colour scale.
         </div>
         <div class="description-highlight">
           <strong>Bicolor &amp; Methodological Note:</strong> When a socioeconomic factor is enabled, countries are classified into a 3×3 percentile matrix (&lt;34th, 34th–66th, ≥67th percentile) across states with valid data in the selected year with two selectable bicolor scales. All metrics in the Cleveland Dot Plot are normalized on a 0–100 percentile scale across available EU member states in the selected year.
@@ -958,8 +972,14 @@
         </div>
       </div>
 
-      <!-- Scatterplot SVG canvas with reserved margin on the right for the legend -->
-      <svg id="scatter-svg" width="100%" height="360" viewBox="0 0 892 360"></svg>
+      <!-- Scatterplot SVG canvas (full width; legends are HTML below) -->
+      <svg id="scatter-svg" width="100%" height="360" viewBox="0 0 860 360"></svg>
+
+      <!-- Legends below the plot: colour legend always, "Selected on map" only when countries are selected -->
+      <div class="scatter-legends">
+        <div class="scatter-legend-row" id="scatter-legend"></div>
+        <div class="scatter-legend-row" id="scatter-selection-legend" style="display:none;"></div>
+      </div>
     </div>
 
     <!-- Scatterplot sidebar control panel -->
@@ -1007,7 +1027,7 @@
      =========================================================================== -->
 <script>
   const tooltip = d3.select("#tooltip");
-  const MISSING_DATA_COLOR = "#334155"; // Matches --toggle-bg
+  const MISSING_DATA_COLOR = "url(#missing-hatch)"; // diagonal hatch pattern, defined in the map <defs> (see applyMissingHatch)
 
   function hideTooltip() {
     tooltip.style("display", "none");
@@ -7070,7 +7090,6 @@
 {"geo":"Slovakia","TIME_PERIOD":2022,"crime_category":"Unlawful acts involving controlled drugs or precursors","crime_rate":28.34,"pps":25549.7,"education":29.2,"poverty":13.7,"unemployment":6.1,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Slovakia","TIME_PERIOD":2023,"crime_category":"Unlawful acts involving controlled drugs or precursors","crime_rate":25.64,"pps":28626.4,"education":28.8,"poverty":14.3,"unemployment":5.8,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Slovakia","TIME_PERIOD":2024,"crime_category":"Unlawful acts involving controlled drugs or precursors","crime_rate":23.72,"pps":30225.8,"education":29,"poverty":14.5,"unemployment":5.3,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
-  
     `;
   const GEO_TO_ISO3 = {
     "Austria": "AUT",
@@ -7462,7 +7481,7 @@
 
   const mapSvg = d3.select("#map-svg");
   const mapWidth = Math.max(420, Math.round(mapSvg.node().getBoundingClientRect().width || 800));
-  const mapHeight = 475;
+  const mapHeight = 500;
   mapSvg.attr("viewBox", `0 0 ${mapWidth} ${mapHeight}`);
 
   const BASE_MAP_SCALE = 560;
@@ -7480,6 +7499,53 @@
   let currentMapZoomK = 1;
   let maltaZoomBadgeText = null;
 
+  // ---- Missing data: diagonal hatch (texture + hue, so it stays distinguishable for colour-blind users) ----
+  // Each colour scale gets its own tone so the hatch never blends into the scale or into the dark card background.
+  const MISSING_STYLES = {
+    cividis: { base: "#232a38", stripe: "#c3cad6" },
+    viridis: { base: "#232a38", stripe: "#c3cad6" },
+    ylorrd:  { base: "#232a38", stripe: "#c3cad6" },
+    bicolor: { base: "#232a38", stripe: "#c3cad6" }
+  };
+
+  const MISSING_FILL_INSET = "url(#missing-hatch-inset)";
+  const mapDefs = mapSvg.append("defs");
+
+  function buildMissingPattern(id) {
+    const pat = mapDefs.append("pattern")
+      .attr("id", id)
+      .attr("patternUnits", "userSpaceOnUse")
+      .attr("patternTransform", "rotate(45)");
+    pat.append("rect").attr("class", "mh-base");
+    pat.append("line").attr("class", "mh-line");
+    return pat;
+  }
+  const missingPatternMain = buildMissingPattern("missing-hatch");
+  const missingPatternInset = buildMissingPattern("missing-hatch-inset");
+
+  function setMissingPatternGeometry(pat, size, lineW) {
+    pat.attr("width", size).attr("height", size);
+    pat.select("rect.mh-base").attr("width", size).attr("height", size);
+    pat.select("line.mh-line")
+      .attr("x1", size / 2).attr("x2", size / 2)
+      .attr("y1", -1).attr("y2", size + 1)
+      .attr("stroke-width", lineW);
+  }
+
+  // Colours follow the active scale; geometry is divided by the zoom factor so the stripes keep their on-screen size
+  function applyMissingHatch(k = currentMapZoomK) {
+    const style = MISSING_STYLES[isBivariateMode ? "bicolor" : uiState.paletteKey] || MISSING_STYLES.bicolor;
+    [missingPatternMain, missingPatternInset].forEach(pat => {
+      pat.select("rect.mh-base").attr("fill", style.base);
+      pat.select("line.mh-line").attr("stroke", style.stripe);
+    });
+    setMissingPatternGeometry(missingPatternMain, 6 / k, 2 / k);
+    setMissingPatternGeometry(missingPatternInset, 6, 2);
+    document.documentElement.style.setProperty("--missing-base", style.base);
+    document.documentElement.style.setProperty("--missing-stripe", style.stripe);
+  }
+  applyMissingHatch(1);
+
   function updateMaltaMagnificationIndicator(k = currentMapZoomK) {
     if (!maltaZoomBadgeText) return;
     const ratio = MALTA_INSET_SCALE / (BASE_MAP_SCALE * Math.max(0.1, k));
@@ -7495,6 +7561,7 @@
     .on("zoom", (event) => {
       currentMapZoomK = event.transform.k;
       mapGroup.attr("transform", event.transform);
+      applyMissingHatch(currentMapZoomK);
       updateMaltaMagnificationIndicator(currentMapZoomK);
     });
 
@@ -7670,7 +7737,7 @@
       .attr("fill", d => {
         const iso3 = d._iso3 || resolveFeatureIso3(d);
         const info = countryDataset[iso3];
-        if (!info || !Number.isFinite(info.val)) return MISSING_DATA_COLOR;
+        if (!info || !Number.isFinite(info.val)) return isInset ? MISSING_FILL_INSET : MISSING_DATA_COLOR;
         return isBivariateMode
           ? getBivariateColor(info.crimePercentile, info.factorPercentile)
           : colorForRecord(info.val, info.isOutlierCrime);
@@ -7684,6 +7751,7 @@
     syncPaletteDropdownOptions();
     updateGradientBar();
     syncBivariateLegendCells();
+    applyMissingHatch();
 
     const { colorForRecord, min: minCrime, max: maxCrime } =
       createCrimeColorScale(uiState.crimeCategory, uiState.scaleMode, uiState.paletteKey);
@@ -8983,21 +9051,17 @@
   // one by more than this share of its area (0.5 = 50 %). Tune here if needed.
   const OVERLAP_TOOLTIP_THRESHOLD = 0.5;
 
-  const SCATTER_LEGEND_GUTTER = 112;                 // space at the left for the "selected on map" legend
-  const SCATTER_VIEW_W = 780 + SCATTER_LEGEND_GUTTER;
+  // Legends are HTML elements below the plot, so the SVG only needs room for the axes
+  const SCATTER_VIEW_W = 860;
   const SCATTER_VIEW_H = 360;
 
   const scatterSvg = d3.select("#scatter-svg").attr("viewBox", `0 0 ${SCATTER_VIEW_W} ${SCATTER_VIEW_H}`);
-  const sMargin = { top: 25, right: 185, bottom: 45, left: 60 + SCATTER_LEGEND_GUTTER };
+  const sMargin = { top: 25, right: 28, bottom: 45, left: 60 };
   const sWidth = SCATTER_VIEW_W - sMargin.left - sMargin.right;
   const sHeight = SCATTER_VIEW_H - sMargin.top - sMargin.bottom;
 
   const scatterG = scatterSvg.append("g")
     .attr("transform", `translate(${sMargin.left},${sMargin.top})`);
-  // Legend of the countries selected on the map (left edge, one below the other)
-  const scatterSelG = scatterSvg.append("g")
-    .attr("class", "scatter-selection-legend")
-    .attr("transform", `translate(6,${sMargin.top})`);
 
   let scatterState = {
     swapAxes: false,
@@ -9036,7 +9100,6 @@
     const { rawData, snap, pointPositions, getRadius, clipId } = scatterLayout;
     const ringLayer = scatterG.select("g.scatter-ring-layer");
     ringLayer.selectAll("*").remove();
-    scatterSelG.selectAll("*").remove();
 
     const selected = uiState.selectedCountries.map((iso3, idx) => {
       const datum = rawData.find(d => d.iso3 === iso3) || null;
@@ -9060,43 +9123,68 @@
     });
     if (clipId) ringLayer.attr("clip-path", `url(#${clipId})`);
 
-    // Legend at the left edge
-    const boxW = SCATTER_LEGEND_GUTTER - 16;
-    const rowH = 20;
-    const boxH = 28 + Math.max(1, selected.length) * rowH - (selected.length ? 0 : 4);
-    scatterSelG.append("rect")
-      .attr("width", boxW).attr("height", boxH).attr("rx", 4)
-      .attr("fill", "#0f172a").attr("stroke", "#334155");
-    scatterSelG.append("text")
-      .attr("x", 9).attr("y", 16)
-      .attr("fill", "#f1f5f9").attr("font-size", 10).attr("font-weight", 700)
-      .text("Selected on map");
+    renderScatterSelectionLegend(selected);
+  }
 
-    if (!selected.length) {
-      scatterSelG.append("text")
-        .attr("x", 9).attr("y", 34)
-        .attr("fill", "#64748b").attr("font-size", 10).attr("font-style", "italic")
-        .text("none selected");
-      return;
+  // "Selected on map" row below the plot - only visible when countries are selected
+  function renderScatterSelectionLegend(selected) {
+    const row = d3.select("#scatter-selection-legend");
+    row.html("");
+    if (!selected.length) { row.style("display", "none"); return; }
+    row.style("display", null);
+    row.append("span").attr("class", "scatter-legend-title").text("Selected on map:");
+    selected.forEach(sel => {
+      const item = row.append("div").attr("class", "legend-item")
+        .style("opacity", sel.datum ? 1 : 0.45)
+        .attr("title", sel.datum ? sel.name : `${sel.name}: no data for this year / scale`);
+      item.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14")
+        .append("circle").attr("r", 5).attr("fill", "none")
+        .attr("stroke", sel.color).attr("stroke-width", 2.2);
+      item.append("span").style("color", sel.datum ? sel.color : "#94a3b8").style("font-weight", 600).text(sel.name);
+    });
+  }
+
+  // Colour legend (EU region / currency union / ...) below the plot, one line when it fits
+  function renderScatterLegend() {
+    const row = d3.select("#scatter-legend");
+    row.html("");
+    let legendTitle, legendItems;
+    if (scatterState.colorBy === "regions") {
+      legendTitle = "EU Region";
+      legendItems = [
+        { label: "Western Europe", color: "#38bdf8" },
+        { label: "Northern Europe", color: "#4ade80" },
+        { label: "Southern Europe", color: "#facc15" },
+        { label: "Eastern Europe", color: "#f43f5e" }
+      ];
+    } else if (scatterState.colorBy === "eurozone") {
+      legendTitle = "Currency Union";
+      legendItems = [
+        { label: "Eurozone Member", color: "#38bdf8" },
+        { label: "Non-Eurozone", color: "#f43f5e" }
+      ];
+    } else {
+      legendTitle = "Countries";
+      legendItems = [{ label: "EU27 Member State", color: "#f97316" }];
     }
-    selected.forEach((s, i) => {
-      const row = scatterSelG.append("g")
-        .attr("transform", `translate(9,${34 + i * rowH})`)
-        .attr("opacity", s.datum ? 1 : 0.45);
-      row.append("circle")
-        .attr("cx", 6).attr("cy", -4).attr("r", 5.5)
-        .attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2.4);
-      row.append("text")
-        .attr("x", 18).attr("y", 0)
-        .attr("fill", s.datum ? s.color : "#94a3b8").attr("font-size", 11).attr("font-weight", 600)
-        .text(s.name)
-        .append("title").text(s.datum ? s.name : `${s.name}: no data for this year / scale`);
+    if (scatterState.markOutliers) {
+      legendItems.push({ label: "Non-outlier (dimmed)", color: "#94a3b8", isDim: true });
+    }
+    row.append("span").attr("class", "scatter-legend-title").text(legendTitle + ":");
+    legendItems.forEach(it => {
+      const item = row.append("div").attr("class", "legend-item");
+      item.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14")
+        .append("circle").attr("r", 5).attr("fill", it.color)
+        .attr("fill-opacity", it.isDim ? 0.2 : 1)
+        .attr("stroke", "#0b0f19").attr("stroke-opacity", it.isDim ? 0.35 : 1).attr("stroke-width", 1);
+      item.append("span").text(it.label);
     });
   }
 
   function renderScatterplot() {
     scatterG.selectAll("*").remove();
     scatterLayout = null;
+    renderScatterLegend();
 
     const snap = buildDatasetSnapshot(
       uiState.scatterYear,
@@ -9288,81 +9376,6 @@
 
     scatterLayout = { rawData, snap, pointPositions, getRadius, clipId };
     updateScatterSelection();
-
-    let legendItems = [];
-    let legendTitle = "";
-
-    if (scatterState.colorBy === "regions") {
-      legendTitle = "EU Region";
-      legendItems = [
-        { label: "Western Europe", color: "#38bdf8" },
-        { label: "Northern Europe", color: "#4ade80" },
-        { label: "Southern Europe", color: "#facc15" },
-        { label: "Eastern Europe", color: "#f43f5e" }
-      ];
-    } else if (scatterState.colorBy === "eurozone") {
-      legendTitle = "Currency Union";
-      legendItems = [
-        { label: "Eurozone Member", color: "#38bdf8" },
-        { label: "Non-Eurozone", color: "#f43f5e" }
-      ];
-    } else {
-      legendTitle = "Countries";
-      legendItems = [
-        { label: "EU27 Member State", color: "#f97316" }
-      ];
-    }
-
-    if (markOut) {
-      legendItems.push({ label: "Non-outlier (dimmed)", color: "#94a3b8", isDim: true });
-    }
-
-    const legendG = scatterG.append("g")
-      .attr("transform", `translate(${sWidth + 24}, 10)`);
-
-    const boxHeight = 34 + legendItems.length * 22;
-
-    legendG.append("rect")
-      .attr("x", 0)
-      .attr("y", 0)
-      .attr("width", 148)
-      .attr("height", boxHeight)
-      .attr("rx", 4)
-      .attr("fill", "#0f172a")
-      .attr("stroke", "#334155")
-      .attr("stroke-width", 1);
-
-    legendG.append("text")
-      .attr("x", 12)
-      .attr("y", 20)
-      .attr("fill", "#f1f5f9")
-      .attr("font-size", "11px")
-      .attr("font-weight", "700")
-      .text(legendTitle);
-
-    const itemRows = legendG.selectAll(".r-legend-row")
-      .data(legendItems)
-      .enter()
-      .append("g")
-      .attr("class", "r-legend-row")
-      .attr("transform", (d, i) => `translate(14, ${38 + i * 22})`);
-
-    itemRows.append("circle")
-      .attr("cx", 4)
-      .attr("cy", -4)
-      .attr("r", 5)
-      .attr("fill", d => d.color)
-      .attr("fill-opacity", d => d.isDim ? 0.2 : 1)
-      .attr("stroke", "#0b0f19")
-      .attr("stroke-opacity", d => d.isDim ? 0.35 : 1)
-      .attr("stroke-width", 1);
-
-    itemRows.append("text")
-      .attr("x", 16)
-      .attr("y", 0)
-      .attr("fill", "#94a3b8")
-      .attr("font-size", "11px")
-      .text(d => d.label);
   }
 
   renderScatterplot();
@@ -9453,6 +9466,9 @@
   });
 
   // ---- Timeline player ----------------------------------------------------
+  // Time between two years while "play" runs (ms) - lower = faster
+  const MAP_PLAY_INTERVAL_MS = 600;
+  const SCATTER_PLAY_INTERVAL_MS = 600;
   let yearPlayTimer = null;
   const yearPlayBtn = d3.select("#year-play");
   const yearSliderNode = document.getElementById("year-slider");
@@ -9475,7 +9491,7 @@
       if (next > max) { stopYearPlay(); return; }
       setYearFromPlayer(next);
       if (next >= max) stopYearPlay();
-    }, 1100);
+    }, MAP_PLAY_INTERVAL_MS);
   }
   yearPlayBtn.on("click", () => { yearPlayTimer ? stopYearPlay() : startYearPlay(); });
   // Grabbing the slider by hand (mouse, touch or keyboard) always stops the animation
@@ -9531,7 +9547,7 @@
       if (next > max) { stopScatterPlay(); return; }
       setScatterYearFromPlayer(next);
       if (next >= max) stopScatterPlay();
-    }, 1100);
+    }, SCATTER_PLAY_INTERVAL_MS);
   }
   scatterPlayBtn.on("click", () => { scatterPlayTimer ? stopScatterPlay() : startScatterPlay(); });
   scatterSliderNode.addEventListener("pointerdown", stopScatterPlay);
