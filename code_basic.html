@@ -211,21 +211,9 @@
       cursor: pointer;
     }
 
-    .country.dimmed-country {
-      fill-opacity: 0.22;
-      filter: brightness(0.42);
-    }
-    .country.outlier-bright {
-      fill-opacity: 1;
-      filter: brightness(1);
-    }
     .country.selected-country {
       stroke: var(--selection-border) !important;
       stroke-width: 2.6px !important;
-    }
-    .country.dimmed-country.selected-country {
-      fill-opacity: 0.22 !important;
-      filter: brightness(0.42) !important;
     }
     .country.hovered-country {
       stroke: var(--selection-border) !important;
@@ -278,7 +266,7 @@
       display: flex;
       flex-direction: row;
       flex-wrap: wrap;
-      align-items: flex-start;   /* tops of unit text, scale bar and "missing data" line up */
+      align-items: flex-start;
       justify-content: flex-start;
       gap: 6px 18px;
       margin-top: auto;
@@ -349,7 +337,7 @@
     .univariate-legend-bar {
       width: 100%;
       height: 10px;
-      margin-top: 2px;           /* fine-tune: bar top = top of the text */
+      margin-top: 2px;
       border-radius: 3px;
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
@@ -405,7 +393,6 @@
       flex-direction: column;
       min-width: 0;
     }
-    /* No scrolling: the SVG fills the box and the row height adapts to the number of countries */
     .lollipop-scroll-wrap {
       flex: 1;
       position: relative;
@@ -431,6 +418,7 @@
     .lollipop-row-bg { transition: fill-opacity 0.1s ease; }
     .lollipop-remove-glyph { stroke: #cbd5e1; stroke-width: 1.6; }
     .lollipop-remove:hover .lollipop-remove-glyph { stroke: #f87171; }
+    .lollipop-star-note { font-size: 11px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
     .lollipop-cap-note {
       font-size: 10px;
       font-weight: 700;
@@ -456,7 +444,7 @@
     }
     .desc-rail:hover { color: var(--text-main); border-color: #64748b; }
 
-    /* Layout variants: wider lollipop column for the two-column (bivariate) chart, slim rail when the description is hidden */
+    /* Layout variants */
     .dashboard-container { transition: grid-template-columns 0.25s ease; }
     .dashboard-container.bivariate {
       grid-template-columns: minmax(420px, 1.05fr) minmax(400px, 1fr) minmax(300px, 0.8fr);
@@ -470,7 +458,6 @@
     .dashboard-container.desc-collapsed .desc-card { display: none; }
     .dashboard-container.desc-collapsed .desc-rail { display: flex; }
     @media (min-width: 1181px) {
-      /* with the description hidden, map and lollipop grow taller as well */
       .dashboard-container.desc-collapsed .map-container,
       .dashboard-container.desc-collapsed .lollipop-container { min-height: 680px; }
       .dashboard-container.desc-collapsed #map-svg { height: 645px; }
@@ -579,8 +566,12 @@
     .scatter-top-controls {
       display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
     }
+    .scatter-own-controls {
+      display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    }
+    .scatter-sync-note { font-size: 11.5px; color: var(--text-muted); }
 
-    /* Scatterplot legends live UNDER the plot (HTML, constant font size) so the plot can use the full width */
+    /* Scatterplot legends live UNDER the plot */
     .scatter-legends {
       display: flex;
       flex-direction: column;
@@ -598,6 +589,50 @@
       color: var(--text-muted);
     }
     .scatter-legend-title { font-weight: 700; color: var(--text-main); }
+    .find-input.is-limit-reached {
+      background: #171926;
+      border-color: rgba(250, 204, 21, 0.55);
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    .find-limit-alert {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      font-size: 11px;
+      line-height: 1.45;
+      display: none;
+    }
+    .find-limit-alert.visible {
+      display: block;
+    }
+
+    /* Interactive cluster legend buttons (regions & Eurozone) */
+    .region-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: transparent; color: var(--text-muted);
+      border: 1px solid var(--border-control); border-radius: 999px;
+      padding: 3px 11px 3px 8px; font: inherit; font-size: 11.5px; line-height: 1.4;
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .region-btn:hover { background: rgba(148, 163, 184, 0.12); color: var(--text-main); }
+    .region-btn:focus-visible { outline: 2px solid #f8fafc; outline-offset: 2px; }
+    .region-btn.active { background: rgba(248, 250, 252, 0.10); border-color: #f8fafc; color: #f8fafc; font-weight: 600; }
+    .region-btn.muted { opacity: 0.55; }
+    .scatter-legend-hint { font-size: 10.5px; color: #64748b; }
+
+    /* Reference circles for "Size per population" */
+    .size-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+    .size-legend-title { font-size: 11.5px; font-weight: 700; color: var(--text-main); }
+    .size-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+    #size-legend-panel-slot:empty { display: none; }
+    .control-group-box .size-legend { padding-top: 8px; border-top: 1px dashed var(--border-control); gap: 6px 12px; }
+    .control-group-box .size-legend .size-legend-title { flex-basis: 100%; }
+    .scatter-legends .size-legend { justify-content: center; gap: 6px 16px; }
+    .scatter-legends .size-legend-title { color: var(--text-main); }
 
     /* Scatterplot side control panel */
     .control-panel {
@@ -625,6 +660,102 @@
       font-size: 11px; font-weight: 700; color: var(--text-muted);
       text-transform: uppercase; letter-spacing: 0.5px;
     }
+
+    /* Find autocomplete input & dropdown in Control Panel */
+    .find-box-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .find-input {
+      width: 100%;
+      background: var(--bg-control);
+      border: 1px solid var(--border-control);
+      color: var(--text-main);
+      padding: 6px 28px 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .find-input::placeholder { color: #64748b; }
+    .find-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+    .find-clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .find-clear-btn.visible { display: inline-flex; }
+    .find-clear-btn:hover { color: #fff; background: rgba(148, 163, 184, 0.16); }
+
+    .find-suggestions {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 215px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+      z-index: 250;
+      display: none;
+    }
+    .find-suggestions.open { display: block; }
+    .find-suggestion-item {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+    }
+    .find-suggestion-item:last-child { border-bottom: none; }
+    .find-suggestion-item:hover,
+    .find-suggestion-item.active {
+      background: #1e293b;
+    }
+    .find-suggestion-name { font-weight: 500; }
+    .find-suggestion-item.is-selected .find-suggestion-name { color: var(--selection-border); font-weight: 700; }
+    .find-no-data-tag {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-style: italic;
+      white-space: nowrap;
+    }
+    .find-selected-tag {
+      font-size: 10px;
+      color: var(--selection-border);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .find-empty-msg {
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+
     .btn-action {
       background: var(--bg-control);
       border: 1px solid #475569;
@@ -712,7 +843,7 @@
 <div class="dashboard-container">
 
   <!-- =========================================================================
-       1. TOP GLOBAL CONTROLS BAR (Sticky: Year, Crime, Factor, Scale, Outliers, Bicolor)
+       1. TOP GLOBAL CONTROLS BAR (Sticky: Year, Crime, Factor, Scale, Bicolor)
        ========================================================================= -->
   <header class="header-bar" id="top-header-bar">
     <div class="header-title">
@@ -766,11 +897,6 @@
         </div>
       </div>
 
-      <div class="toggle-wrapper">
-        <span>Mark outliers:</span>
-        <div class="toggle-pill" id="outlier-toggle" title="Dim non-outliers and keep outlier countries bright"></div>
-      </div>
-
       <div class="toggle-wrapper" id="bicolor-toggle-wrapper">
         <span>With socioeconomic factor:</span>
         <div class="toggle-pill" id="bicolor-toggle" title="Switch to Bicolor Matrix Map"></div>
@@ -806,19 +932,15 @@
     <!-- 3x3 Bicolor matrix legend (active when socioeconomic factor is enabled) -->
     <div class="bivariate-legend-wrapper" id="map-legend-bivariate">
       <svg width="192" height="132" viewBox="0 0 192 132">
-        <!-- Dynamic top & bottom crime hints -->
         <text id="bivariate-high-crime-top" x="112" y="11" fill="#f1f5f9" font-size="9" font-weight="700" text-anchor="middle">↑ High Intentional homicide</text>
         <text id="bivariate-low-crime-bottom" x="112" y="127" fill="#94a3b8" font-size="8.5" font-weight="600" text-anchor="middle">↓ Low Intentional homicide</text>
 
-        <!-- Dynamic vertical axis label: Crime category -->
         <text id="bivariate-crime-axis-label" x="13" y="68" fill="#60a5fa" font-size="9" font-weight="700" text-anchor="middle" transform="rotate(-90, 13, 68)">Intentional homicide</text>
 
-        <!-- Horizontal axis labels: Socioeconomic factor percentile (col 0 = low left, col 2 = high right) -->
         <text x="70" y="115" fill="#94a3b8" font-size="8.5" font-weight="600" text-anchor="start">Low</text>
         <text x="154" y="115" fill="#facc15" font-size="8.5" font-weight="700" text-anchor="end">High →</text>
         <text id="bivariate-factor-axis-label" x="112" y="104" fill="#fde047" font-size="8.8" font-weight="700" text-anchor="middle">GDP (PPS) %ile</text>
 
-        <!-- 3x3 cells: svgRow 0 = top (high crime, r=2), svgRow 2 = bottom (low crime, r=0) -->
         <g id="bivariate-matrix-cells" transform="translate(70, 20)">
           <rect x="0"  y="0"  width="28" height="24" stroke="#0b0f19" stroke-width="1"/>
           <rect x="28" y="0"  width="28" height="24" stroke="#0b0f19" stroke-width="1"/>
@@ -835,7 +957,7 @@
       </svg>
     </div>
 
-    <!-- Map footer: unit | scale (univariate only) | missing data - one line when it fits, otherwise "missing data" wraps left -->
+    <!-- Map footer -->
     <div class="map-footer">
       <span id="map-unit-label">Unit of measure: Reported offenses per 100,000 inhabitants</span>
 
@@ -861,11 +983,12 @@
     <div class="card-title">
       <span>Lollipop Chart</span>
       <span class="lollipop-cap-note" id="lollipop-cap-indicator"></span>
+      <span class="lollipop-star-note" title="Outlier value in the selected year"><span style="color:#facc15;">★</span> Outlier</span>
     </div>
     <div class="lollipop-controls">
       <span>Sort</span>
       <div class="segmented-control" id="lollipop-sort"></div>
-      <div class="toggle-wrapper lollipop-overall" title="Red dashed line: median of all countries and all years (2008–2024) for the current crime category / factor">
+      <div class="toggle-wrapper lollipop-overall" title="Red dotted line: median of all countries and all years (2008–2024) for the current crime category / factor">
         <span>Overall median</span>
         <div class="toggle-pill" id="lollipop-overall-toggle"></div>
       </div>
@@ -928,13 +1051,20 @@
   </div>
 
   <!-- =========================================================================
-       5. BOTTOM ROW: SCATTERPLOT + CONTROL PANEL + R/EXCEL STYLE LEGEND
+       5. BOTTOM ROW: SCATTERPLOT + CONTROL PANEL + LEGEND
        ========================================================================= -->
   <section class="card scatter-section">
     <div class="scatter-main">
-      <!-- Independent top controls for scatterplot -->
+      <!-- Scatterplot top bar: "Sync" switch (on by default); own controls appear only when sync is off -->
       <div class="scatter-topbar">
         <div class="scatter-top-controls">
+          <div class="toggle-wrapper" id="scatter-sync-wrapper" title="On: the scatterplot follows year, crime type and factor of the top bar. Off: the scatterplot gets its own controls.">
+            <span>Sync with main controls:</span>
+            <div class="toggle-pill active" id="scatter-sync-toggle"></div>
+          </div>
+          <span class="scatter-sync-note" id="scatter-sync-note">Year, crime type and factor follow the top bar.</span>
+
+          <div class="scatter-own-controls" id="scatter-own-controls" style="display:none;">
           <div class="timeline-slider">
             <button class="play-btn" id="scatter-year-play" type="button" title="Play timeline">▶</button>
             <span>2008</span>
@@ -965,17 +1095,14 @@
             <option value="poverty">People at risk of poverty or social exclusion (%)</option>
           </select>
 
-          <div class="toggle-wrapper">
-            <span>Mark outliers:</span>
-            <div class="toggle-pill" id="scatter-outlier-toggle" title="Dim non-outliers so the outliers stand out"></div>
-          </div>
+          </div><!-- /scatter-own-controls -->
         </div>
       </div>
 
-      <!-- Scatterplot SVG canvas (full width; legends are HTML below) -->
+      <!-- Scatterplot SVG canvas -->
       <svg id="scatter-svg" width="100%" height="360" viewBox="0 0 860 360"></svg>
 
-      <!-- Legends below the plot: colour legend always, "Selected on map" only when countries are selected -->
+      <!-- Legends below the plot: colour legend always, "Selected" only when countries are selected -->
       <div class="scatter-legends">
         <div class="scatter-legend-row" id="scatter-legend"></div>
         <div class="scatter-legend-row" id="scatter-selection-legend" style="display:none;"></div>
@@ -985,6 +1112,26 @@
     <!-- Scatterplot sidebar control panel -->
     <aside class="control-panel">
       <div class="control-panel-header">Control Panel</div>
+
+     <!-- FIND: Autocomplete country search & selection -->
+      <div class="control-group-box">
+        <div class="control-group-title">Find</div>
+        <div class="find-box-wrap" id="scatter-find-wrap">
+          <input
+            type="text"
+            class="find-input"
+            id="scatter-find-input"
+            placeholder="Type country name..."
+            autocomplete="off"
+            aria-label="Find country"
+          >
+          <button type="button" class="find-clear-btn" id="scatter-find-clear" title="Clear search">×</button>
+          <div class="find-suggestions" id="scatter-find-suggestions" role="listbox"></div>
+        </div>
+        <div class="find-limit-alert" id="scatter-find-limit-alert" role="alert">
+          ⚠ Max 4 countries can be selected. Remove one first (× in the lollipop chart, or click it on the map).
+        </div>
+      </div>
 
       <!-- AXIS: Swap axes and toggle scale types -->
       <div class="control-group-box">
@@ -1014,6 +1161,7 @@
           <input type="checkbox" id="chk-pop-size" checked>
           <span>Size per population</span>
         </label>
+        <div id="size-legend-panel-slot"><div class="size-legend" id="scatter-size-legend"></div></div>
       </div>
 
       <p class="panel-hint">In LOG mode, observations with zero or negative values on either axis are excluded because a logarithmic scale cannot show them. Two points share one tooltip only when they overlap by more than half of the smaller point's area.</p>
@@ -1027,7 +1175,7 @@
      =========================================================================== -->
 <script>
   const tooltip = d3.select("#tooltip");
-  const MISSING_DATA_COLOR = "url(#missing-hatch)"; // diagonal hatch pattern, defined in the map <defs> (see applyMissingHatch)
+  const MISSING_DATA_COLOR = "url(#missing-hatch)";
 
   function hideTooltip() {
     tooltip.style("display", "none");
@@ -1123,7 +1271,7 @@
   // STEP 1: EMBEDDED JSONL DATASETS & PARSING / JOINING LOGIC
   // ============================================================================
   const RAW_CRIME_JSONL = `
-  {"geo":"Austria","TIME_PERIOD":2008,"crime_category":"Intentional homicide","crime_rate":0.7,"pps":31853.9,"education":17.9,"poverty":15.2,"unemployment":"NA","is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
+{"geo":"Austria","TIME_PERIOD":2008,"crime_category":"Intentional homicide","crime_rate":0.7,"pps":31853.9,"education":17.9,"poverty":15.2,"unemployment":"NA","is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Austria","TIME_PERIOD":2009,"crime_category":"Intentional homicide","crime_rate":0.61,"pps":30722.4,"education":18.9,"poverty":14.5,"unemployment":5.7,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Austria","TIME_PERIOD":2010,"crime_category":"Intentional homicide","crime_rate":0.73,"pps":31605.6,"education":19.1,"poverty":14.7,"unemployment":5.2,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Austria","TIME_PERIOD":2011,"crime_category":"Intentional homicide","crime_rate":0.96,"pps":32928.8,"education":19.2,"poverty":14.5,"unemployment":4.9,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
@@ -7090,7 +7238,483 @@
 {"geo":"Slovakia","TIME_PERIOD":2022,"crime_category":"Unlawful acts involving controlled drugs or precursors","crime_rate":28.34,"pps":25549.7,"education":29.2,"poverty":13.7,"unemployment":6.1,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Slovakia","TIME_PERIOD":2023,"crime_category":"Unlawful acts involving controlled drugs or precursors","crime_rate":25.64,"pps":28626.4,"education":28.8,"poverty":14.3,"unemployment":5.8,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
 {"geo":"Slovakia","TIME_PERIOD":2024,"crime_category":"Unlawful acts involving controlled drugs or precursors","crime_rate":23.72,"pps":30225.8,"education":29,"poverty":14.5,"unemployment":5.3,"is_outlier_crime":"FALSE","is_outlier_pps":"FALSE"}
-    `;
+  `;
+
+  const RAW_META_JSONL = `
+{"geo":"Austria","TIME_PERIOD":2008,"pop":8.32,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2009,"pop":8.34,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2010,"pop":8.36,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2011,"pop":8.39,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2012,"pop":8.43,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2013,"pop":8.48,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2014,"pop":8.55,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2015,"pop":8.64,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2016,"pop":8.74,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2017,"pop":8.8,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2018,"pop":8.84,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2019,"pop":8.88,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2020,"pop":8.92,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2021,"pop":8.96,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2022,"pop":9.04,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2023,"pop":9.13,"euro":"TRUE"}
+{"geo":"Austria","TIME_PERIOD":2024,"pop":9.18,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2008,"pop":10.71,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2009,"pop":10.8,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2010,"pop":10.9,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2011,"pop":11.04,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2012,"pop":11.11,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2013,"pop":11.16,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2014,"pop":11.21,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2015,"pop":11.27,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2016,"pop":11.33,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2017,"pop":11.38,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2018,"pop":11.43,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2019,"pop":11.49,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2020,"pop":11.54,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2021,"pop":11.59,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2022,"pop":11.68,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2023,"pop":11.78,"euro":"TRUE"}
+{"geo":"Belgium","TIME_PERIOD":2024,"pop":11.86,"euro":"TRUE"}
+{"geo":"Bulgaria","TIME_PERIOD":2008,"pop":7.49,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2009,"pop":7.44,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2010,"pop":7.4,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2011,"pop":7.35,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2012,"pop":7.31,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2013,"pop":7.16,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2014,"pop":7.07,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2015,"pop":6.98,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2016,"pop":6.89,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2017,"pop":6.8,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2018,"pop":6.71,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2019,"pop":6.62,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2020,"pop":6.55,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2021,"pop":6.51,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2022,"pop":6.47,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2023,"pop":6.45,"euro":"FALSE"}
+{"geo":"Bulgaria","TIME_PERIOD":2024,"pop":6.44,"euro":"FALSE"}
+{"geo":"Cyprus","TIME_PERIOD":2008,"pop":1.09,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2009,"pop":1.11,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2010,"pop":1.13,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2011,"pop":1.15,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2012,"pop":1.17,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2013,"pop":1.18,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2014,"pop":1.2,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2015,"pop":1.22,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2016,"pop":1.24,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2017,"pop":1.25,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2018,"pop":1.27,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2019,"pop":1.29,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2020,"pop":1.3,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2021,"pop":1.32,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2022,"pop":1.33,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2023,"pop":1.34,"euro":"TRUE"}
+{"geo":"Cyprus","TIME_PERIOD":2024,"pop":1.36,"euro":"TRUE"}
+{"geo":"Czechia","TIME_PERIOD":2008,"pop":10.38,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2009,"pop":10.44,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2010,"pop":10.47,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2011,"pop":10.5,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2012,"pop":10.51,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2013,"pop":10.51,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2014,"pop":10.53,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2015,"pop":10.55,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2016,"pop":10.57,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2017,"pop":10.59,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2018,"pop":10.63,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2019,"pop":10.67,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2020,"pop":10.7,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2021,"pop":10.51,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2022,"pop":10.67,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2023,"pop":10.86,"euro":"FALSE"}
+{"geo":"Czechia","TIME_PERIOD":2024,"pop":10.91,"euro":"FALSE"}
+{"geo":"Germany","TIME_PERIOD":2008,"pop":82.11,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2009,"pop":81.9,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2010,"pop":81.78,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2011,"pop":80.27,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2012,"pop":80.43,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2013,"pop":80.65,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2014,"pop":80.98,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2015,"pop":81.69,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2016,"pop":82.35,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2017,"pop":82.66,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2018,"pop":82.91,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2019,"pop":83.09,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2020,"pop":83.16,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2021,"pop":83.2,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2022,"pop":83.18,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2023,"pop":83.29,"euro":"TRUE"}
+{"geo":"Germany","TIME_PERIOD":2024,"pop":83.52,"euro":"TRUE"}
+{"geo":"Denmark","TIME_PERIOD":2008,"pop":5.49,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2009,"pop":5.52,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2010,"pop":5.55,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2011,"pop":5.57,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2012,"pop":5.59,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2013,"pop":5.61,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2014,"pop":5.64,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2015,"pop":5.68,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2016,"pop":5.73,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2017,"pop":5.76,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2018,"pop":5.79,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2019,"pop":5.81,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2020,"pop":5.83,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2021,"pop":5.86,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2022,"pop":5.9,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2023,"pop":5.95,"euro":"FALSE"}
+{"geo":"Denmark","TIME_PERIOD":2024,"pop":5.98,"euro":"FALSE"}
+{"geo":"Spain","TIME_PERIOD":2008,"pop":45.95,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2009,"pop":46.36,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2010,"pop":46.58,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2011,"pop":46.74,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2012,"pop":46.77,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2013,"pop":46.6,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2014,"pop":46.46,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2015,"pop":46.42,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2016,"pop":46.46,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2017,"pop":46.57,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2018,"pop":46.78,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2019,"pop":47.12,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2020,"pop":47.36,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2021,"pop":47.44,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2022,"pop":47.79,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2023,"pop":48.35,"euro":"TRUE"}
+{"geo":"Spain","TIME_PERIOD":2024,"pop":48.85,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2008,"pop":1.34,"euro":"FALSE"}
+{"geo":"Estonia","TIME_PERIOD":2009,"pop":1.33,"euro":"FALSE"}
+{"geo":"Estonia","TIME_PERIOD":2010,"pop":1.33,"euro":"FALSE"}
+{"geo":"Estonia","TIME_PERIOD":2011,"pop":1.33,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2012,"pop":1.32,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2013,"pop":1.32,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2014,"pop":1.31,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2015,"pop":1.32,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2016,"pop":1.32,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2017,"pop":1.32,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2018,"pop":1.32,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2019,"pop":1.33,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2020,"pop":1.33,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2021,"pop":1.33,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2022,"pop":1.35,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2023,"pop":1.37,"euro":"TRUE"}
+{"geo":"Estonia","TIME_PERIOD":2024,"pop":1.37,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2008,"pop":5.31,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2009,"pop":5.34,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2010,"pop":5.36,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2011,"pop":5.39,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2012,"pop":5.41,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2013,"pop":5.44,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2014,"pop":5.46,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2015,"pop":5.48,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2016,"pop":5.5,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2017,"pop":5.51,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2018,"pop":5.52,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2019,"pop":5.52,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2020,"pop":5.53,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2021,"pop":5.54,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2022,"pop":5.56,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2023,"pop":5.58,"euro":"TRUE"}
+{"geo":"Finland","TIME_PERIOD":2024,"pop":5.62,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2008,"pop":64.38,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2009,"pop":64.71,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2010,"pop":65.03,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2011,"pop":65.34,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2012,"pop":65.66,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2013,"pop":66,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2014,"pop":66.31,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2015,"pop":66.55,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2016,"pop":66.72,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2017,"pop":66.92,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2018,"pop":67.16,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2019,"pop":67.38,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2020,"pop":67.6,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2021,"pop":67.84,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2022,"pop":68.18,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2023,"pop":68.37,"euro":"TRUE"}
+{"geo":"France","TIME_PERIOD":2024,"pop":68.55,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2008,"pop":11.08,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2009,"pop":11.11,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2010,"pop":11.12,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2011,"pop":11.1,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2012,"pop":11.05,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2013,"pop":10.97,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2014,"pop":10.89,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2015,"pop":10.82,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2016,"pop":10.78,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2017,"pop":10.75,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2018,"pop":10.73,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2019,"pop":10.72,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2020,"pop":10.7,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2021,"pop":10.57,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2022,"pop":10.44,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2023,"pop":10.41,"euro":"TRUE"}
+{"geo":"Greece","TIME_PERIOD":2024,"pop":10.41,"euro":"TRUE"}
+{"geo":"Croatia","TIME_PERIOD":2008,"pop":4.31,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2009,"pop":4.31,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2010,"pop":4.3,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2011,"pop":4.28,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2012,"pop":4.26,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2013,"pop":4.23,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2014,"pop":4.2,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2015,"pop":4.15,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2016,"pop":4.11,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2017,"pop":4.04,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2018,"pop":3.99,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2019,"pop":3.95,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2020,"pop":3.91,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2021,"pop":3.88,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2022,"pop":3.86,"euro":"FALSE"}
+{"geo":"Croatia","TIME_PERIOD":2023,"pop":3.86,"euro":"TRUE"}
+{"geo":"Croatia","TIME_PERIOD":2024,"pop":3.87,"euro":"TRUE"}
+{"geo":"Hungary","TIME_PERIOD":2008,"pop":10.04,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2009,"pop":10.02,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2010,"pop":10,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2011,"pop":9.97,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2012,"pop":9.92,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2013,"pop":9.87,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2014,"pop":9.83,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2015,"pop":9.8,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2016,"pop":9.76,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2017,"pop":9.73,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2018,"pop":9.71,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2019,"pop":9.69,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2020,"pop":9.67,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2021,"pop":9.63,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2022,"pop":9.61,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2023,"pop":9.59,"euro":"FALSE"}
+{"geo":"Hungary","TIME_PERIOD":2024,"pop":9.56,"euro":"FALSE"}
+{"geo":"Ireland","TIME_PERIOD":2008,"pop":4.49,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2009,"pop":4.54,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2010,"pop":4.56,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2011,"pop":4.58,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2012,"pop":4.6,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2013,"pop":4.62,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2014,"pop":4.66,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2015,"pop":4.7,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2016,"pop":4.76,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2017,"pop":4.83,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2018,"pop":4.9,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2019,"pop":4.98,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2020,"pop":5.04,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2021,"pop":5.11,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2022,"pop":5.21,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2023,"pop":5.31,"euro":"TRUE"}
+{"geo":"Ireland","TIME_PERIOD":2024,"pop":5.4,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2008,"pop":59.21,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2009,"pop":59.56,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2010,"pop":59.82,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2011,"pop":60.03,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2012,"pop":60.19,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2013,"pop":60.31,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2014,"pop":60.32,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2015,"pop":60.23,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2016,"pop":60.12,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2017,"pop":60,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2018,"pop":59.88,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2019,"pop":59.73,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2020,"pop":59.44,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2021,"pop":59.13,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2022,"pop":59.01,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2023,"pop":58.98,"euro":"TRUE"}
+{"geo":"Italy","TIME_PERIOD":2024,"pop":58.95,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2008,"pop":3.2,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2009,"pop":3.16,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2010,"pop":3.1,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2011,"pop":3.03,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2012,"pop":2.99,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2013,"pop":2.96,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2014,"pop":2.94,"euro":"FALSE"}
+{"geo":"Lithuania","TIME_PERIOD":2015,"pop":2.91,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2016,"pop":2.88,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2017,"pop":2.84,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2018,"pop":2.82,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2019,"pop":2.81,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2020,"pop":2.81,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2021,"pop":2.81,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2022,"pop":2.83,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2023,"pop":2.87,"euro":"TRUE"}
+{"geo":"Lithuania","TIME_PERIOD":2024,"pop":2.89,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2008,"pop":0.49,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2009,"pop":0.5,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2010,"pop":0.51,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2011,"pop":0.52,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2012,"pop":0.53,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2013,"pop":0.54,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2014,"pop":0.56,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2015,"pop":0.57,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2016,"pop":0.58,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2017,"pop":0.6,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2018,"pop":0.61,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2019,"pop":0.62,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2020,"pop":0.63,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2021,"pop":0.64,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2022,"pop":0.65,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2023,"pop":0.67,"euro":"TRUE"}
+{"geo":"Luxembourg","TIME_PERIOD":2024,"pop":0.68,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2008,"pop":2.18,"euro":"FALSE"}
+{"geo":"Latvia","TIME_PERIOD":2009,"pop":2.14,"euro":"FALSE"}
+{"geo":"Latvia","TIME_PERIOD":2010,"pop":2.1,"euro":"FALSE"}
+{"geo":"Latvia","TIME_PERIOD":2011,"pop":2.06,"euro":"FALSE"}
+{"geo":"Latvia","TIME_PERIOD":2012,"pop":2.03,"euro":"FALSE"}
+{"geo":"Latvia","TIME_PERIOD":2013,"pop":2.01,"euro":"FALSE"}
+{"geo":"Latvia","TIME_PERIOD":2014,"pop":1.99,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2015,"pop":1.98,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2016,"pop":1.96,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2017,"pop":1.94,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2018,"pop":1.93,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2019,"pop":1.91,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2020,"pop":1.9,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2021,"pop":1.88,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2022,"pop":1.88,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2023,"pop":1.88,"euro":"TRUE"}
+{"geo":"Latvia","TIME_PERIOD":2024,"pop":1.87,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2008,"pop":0.41,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2009,"pop":0.41,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2010,"pop":0.41,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2011,"pop":0.42,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2012,"pop":0.42,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2013,"pop":0.42,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2014,"pop":0.43,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2015,"pop":0.44,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2016,"pop":0.45,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2017,"pop":0.47,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2018,"pop":0.48,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2019,"pop":0.5,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2020,"pop":0.52,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2021,"pop":0.52,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2022,"pop":0.53,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2023,"pop":0.55,"euro":"TRUE"}
+{"geo":"Malta","TIME_PERIOD":2024,"pop":0.57,"euro":"TRUE"}
+{"geo":"Poland","TIME_PERIOD":2008,"pop":38.13,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2009,"pop":38.15,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2010,"pop":38.04,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2011,"pop":38.06,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2012,"pop":38.06,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2013,"pop":38.04,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2014,"pop":38.01,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2015,"pop":37.99,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2016,"pop":37.97,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2017,"pop":37.97,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2018,"pop":37.97,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2019,"pop":37.97,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2020,"pop":37.52,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2021,"pop":36.98,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2022,"pop":36.82,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2023,"pop":36.69,"euro":"FALSE"}
+{"geo":"Poland","TIME_PERIOD":2024,"pop":36.56,"euro":"FALSE"}
+{"geo":"Portugal","TIME_PERIOD":2008,"pop":10.56,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2009,"pop":10.57,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2010,"pop":10.57,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2011,"pop":10.56,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2012,"pop":10.51,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2013,"pop":10.46,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2014,"pop":10.4,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2015,"pop":10.36,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2016,"pop":10.33,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2017,"pop":10.3,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2018,"pop":10.28,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2019,"pop":10.29,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2020,"pop":10.3,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2021,"pop":10.36,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2022,"pop":10.43,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2023,"pop":10.58,"euro":"TRUE"}
+{"geo":"Portugal","TIME_PERIOD":2024,"pop":10.69,"euro":"TRUE"}
+{"geo":"Romania","TIME_PERIOD":2008,"pop":20.54,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2009,"pop":20.37,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2010,"pop":20.25,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2011,"pop":20.15,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2012,"pop":20.06,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2013,"pop":19.98,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2014,"pop":19.91,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2015,"pop":19.82,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2016,"pop":19.7,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2017,"pop":19.59,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2018,"pop":19.47,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2019,"pop":19.37,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2020,"pop":19.27,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2021,"pop":19.12,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2022,"pop":19.05,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2023,"pop":19.06,"euro":"FALSE"}
+{"geo":"Romania","TIME_PERIOD":2024,"pop":19.05,"euro":"FALSE"}
+{"geo":"Slovakia","TIME_PERIOD":2008,"pop":5.38,"euro":"FALSE"}
+{"geo":"Slovakia","TIME_PERIOD":2009,"pop":5.39,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2010,"pop":5.39,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2011,"pop":5.4,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2012,"pop":5.41,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2013,"pop":5.41,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2014,"pop":5.42,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2015,"pop":5.42,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2016,"pop":5.43,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2017,"pop":5.44,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2018,"pop":5.45,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2019,"pop":5.45,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2020,"pop":5.46,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2021,"pop":5.45,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2022,"pop":5.43,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2023,"pop":5.43,"euro":"TRUE"}
+{"geo":"Slovakia","TIME_PERIOD":2024,"pop":5.42,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2008,"pop":2.02,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2009,"pop":2.04,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2010,"pop":2.05,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2011,"pop":2.05,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2012,"pop":2.06,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2013,"pop":2.06,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2014,"pop":2.06,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2015,"pop":2.06,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2016,"pop":2.07,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2017,"pop":2.07,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2018,"pop":2.07,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2019,"pop":2.09,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2020,"pop":2.1,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2021,"pop":2.11,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2022,"pop":2.11,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2023,"pop":2.12,"euro":"TRUE"}
+{"geo":"Slovenia","TIME_PERIOD":2024,"pop":2.13,"euro":"TRUE"}
+{"geo":"Sweden","TIME_PERIOD":2008,"pop":9.22,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2009,"pop":9.3,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2010,"pop":9.38,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2011,"pop":9.45,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2012,"pop":9.52,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2013,"pop":9.6,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2014,"pop":9.7,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2015,"pop":9.8,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2016,"pop":9.92,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2017,"pop":10.06,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2018,"pop":10.18,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2019,"pop":10.28,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2020,"pop":10.35,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2021,"pop":10.42,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2022,"pop":10.49,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2023,"pop":10.54,"euro":"FALSE"}
+{"geo":"Sweden","TIME_PERIOD":2024,"pop":10.57,"euro":"FALSE"}
+  `;
+  const RAW_REGION_JSONL = `
+  {"geo":"Belgium","region":"West"}
+{"geo":"Bulgaria","region":"East"}
+{"geo":"Czechia","region":"East"}
+{"geo":"Denmark","region":"North"}
+{"geo":"Estonia","region":"East"}
+{"geo":"Finland","region":"North"}
+{"geo":"France","region":"West"}
+{"geo":"Croatia","region":"East"}
+{"geo":"Ireland","region":"West"}
+{"geo":"Italy","region":"South"}
+{"geo":"Cyprus","region":"South"}
+{"geo":"Lithuania","region":"East"}
+{"geo":"Latvia","region":"East"}
+{"geo":"Luxembourg","region":"West"}
+{"geo":"Hungary","region":"East"}
+{"geo":"Malta","region":"South"}
+{"geo":"Germany","region":"West"}
+{"geo":"Neatherlands","region":"West"}
+{"geo":"Poland","region":"East"}
+{"geo":"Portugal","region":"South"}
+{"geo":"Austria","region":"West"}
+{"geo":"Romania","region":"East"}
+{"geo":"Greece","region":"South"}
+{"geo":"Slovakia","region":"East"}
+{"geo":"Slovenia","region":"East"}
+{"geo":"Spain","region":"South"}
+{"geo":"Sweden","region":"North"}
+
+  `;
+
   const GEO_TO_ISO3 = {
     "Austria": "AUT",
     "Belgium": "BEL",
@@ -7127,7 +7751,7 @@
   const CHART_ISO2_TO_3 = {
     "AT": "AUT", "BE": "BEL", "BG": "BGR", "HR": "HRV", "CY": "CYP", "CZ": "CZE",
     "DK": "DNK", "EE": "EST", "FI": "FIN", "FR": "FRA", "DE": "DEU", "GR": "GRC",
-    "EL": "GRC", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LV": "LVA", "LT": "LTU",
+    "EL": "GRC", "HU": "HUN", "IE": "IRL", "IT": "ITA", "LV": "LVA", "LTU": "LTU",
     "LU": "LUX", "MT": "MLT", "NL": "NLD", "PL": "POL", "PT": "PRT", "RO": "ROU",
     "SK": "SVK", "SI": "SVN", "ES": "ESP", "SE": "SWE"
   };
@@ -7196,33 +7820,59 @@
     };
   });
 
-  const metaByGeoYear = new Map();
-  const metaByGeo = new Map();
+  // ---- Scatterplot metadata: pop + euro (per country & year) and region (per country) ----
+  const REGION_ALIASES = {
+    west: "West", western: "West",
+    north: "North", northern: "North",
+    south: "South", southern: "South",
+    east: "East", eastern: "East"
+  };
+  function normalizeRegion(v) {
+    const s = String(v ?? "").trim();
+    return REGION_ALIASES[s.toLowerCase()] || s || "West";
+  }
 
-  const safeMetaJsonl = typeof RAW_META_JSONL !== "undefined" ? RAW_META_JSONL : "";
-  parseJsonLines(safeMetaJsonl).forEach(m => {
+  const toIso3 = geo => GEO_TO_ISO3[geo] || CHART_ISO2_TO_3[String(geo || "").toUpperCase()] || geo;
+
+  const metaRows = parseJsonLines(RAW_META_JSONL);
+  const regionByIso3 = new Map();
+  parseJsonLines(RAW_REGION_JSONL).forEach(r => {
+    regionByIso3.set(toIso3(r.geo), normalizeRegion(r.region));
+  });
+
+  const metaByIso3 = new Map();
+  metaRows.forEach(m => {
     const year = Number(m.TIME_PERIOD);
-    const iso3 = GEO_TO_ISO3[m.geo] || CHART_ISO2_TO_3[String(m.geo || "").toUpperCase()] || m.geo;
-    const entry = {
+    if (!Number.isFinite(year)) return;
+    const iso3 = toIso3(m.geo);
+    if (!metaByIso3.has(iso3)) metaByIso3.set(iso3, { byYear: new Map(), years: [] });
+    const bucket = metaByIso3.get(iso3);
+    bucket.byYear.set(year, {
       geo: m.geo,
       iso3,
       year,
       pop: parseNumberOrNaN(m.pop),
       euro: parseBool(m.euro),
-      region: m.region || "West"
-    };
-    metaByGeoYear.set(`${iso3}__${year}`, entry);
-    if (!metaByGeo.has(iso3)) {
-      metaByGeo.set(iso3, entry);
-    }
+      region: regionByIso3.get(iso3) || "West"
+    });
   });
+  metaByIso3.forEach(b => { b.years = [...b.byYear.keys()].sort(d3.ascending); });
+
+  const META_DEFAULT = { pop: 10.0, euro: false, region: "West" };
 
   function getMetaFor(iso3, year) {
-    return metaByGeoYear.get(`${iso3}__${year}`) || metaByGeo.get(iso3) || {
-      pop: 10.0,
-      euro: false,
-      region: "West"
-    };
+    const b = metaByIso3.get(iso3);
+    if (!b) return { ...META_DEFAULT, region: regionByIso3.get(iso3) || META_DEFAULT.region };
+    const exact = b.byYear.get(year);
+    if (exact && Number.isFinite(exact.pop)) return exact;
+    const nearestYear = b.years
+      .filter(y => Number.isFinite(b.byYear.get(y).pop))
+      .sort((p, q) => Math.abs(p - year) - Math.abs(q - year) || p - q)[0];
+    if (nearestYear !== undefined) {
+      const near = b.byYear.get(nearestYear);
+      return exact ? { ...exact, pop: near.pop } : near;
+    }
+    return exact || b.byYear.get(b.years[0]) || META_DEFAULT;
   }
 
   function buildDatasetSnapshot(year, crimeCategory, factorKey) {
@@ -7291,31 +7941,39 @@
     year: 2022,
     crimeCategory: "Intentional homicide",
     factorKey: "pps",
-    paletteKey: "cividis",           // "cividis" | "viridis" | "ylorrd"
-    bicolorScaleKey: "yellow_blue",  // "yellow_blue" | "teal_coral"
-    scaleMode: "all",                // "all" | "excl-outliers"
-    markOutliers: false,
-    hoveredIso3: null,          // hover originating from the MAP (drives map highlighting)
-    lollipopHoverIso3: null,    // hover originating from the LOLLIPOP (affects lollipop only)
+    paletteKey: "cividis",
+    bicolorScaleKey: "yellow_blue",
+    scaleMode: "all",
+    hoveredIso3: null,
+    lollipopHoverIso3: null,
     scatterYear: 2022,
     scatterCrimeCategory: "Intentional homicide",
     scatterFactorKey: "pps",
-    scatterMarkOutliers: false,
     selectedCountries: [],
     selectionNotice: "",
-    lollipopSort: "crime",        // "crime" | "factor" | "alpha"
-    lollipopOverallMedian: false  // extra red dashed line: median over all years (2008–2024)
+    lollipopSort: "crime",
+    lollipopOverallMedian: false
   };
 
   let countryDataset = buildDatasetSnapshot(uiState.year, uiState.crimeCategory, uiState.factorKey);
 
-  // Shared series styling used across Line chart, Cleveland dot plot, and Lollipop chart
   const chartColors = ['#38bdf8', '#facc15', '#d982b8', '#4ade80'];
   const chartDashes = [null, '7 3', '2 3', '9 3 2 3'];
-  const chartSymbols = [d3.symbolCircle, d3.symbolSquare, d3.symbolDiamond, d3.symbolTriangle];
+  const symbolHexagon = {
+    draw(context, size) {
+      const r = Math.sqrt((2 * size) / (3 * Math.sqrt(3)));
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3;
+        const px = r * Math.cos(a), py = r * Math.sin(a);
+        if (k === 0) context.moveTo(px, py); else context.lineTo(px, py);
+      }
+      context.closePath();
+    }
+  };
+  const chartSymbols = [d3.symbolTriangle, d3.symbolSquare, d3.symbolDiamond, symbolHexagon];
 
   // ============================================================================
-  // STEP 2: MAP LOGIC (Color Palettes + 2 Bicolor Scales + Dynamic Labels + Malta)
+  // STEP 2: MAP LOGIC
   // ============================================================================
   let isBivariateMode = false;
 
@@ -7499,8 +8157,6 @@
   let currentMapZoomK = 1;
   let maltaZoomBadgeText = null;
 
-  // ---- Missing data: diagonal hatch (texture + hue, so it stays distinguishable for colour-blind users) ----
-  // Each colour scale gets its own tone so the hatch never blends into the scale or into the dark card background.
   const MISSING_STYLES = {
     cividis: { base: "#232a38", stripe: "#c3cad6" },
     viridis: { base: "#232a38", stripe: "#c3cad6" },
@@ -7532,7 +8188,6 @@
       .attr("stroke-width", lineW);
   }
 
-  // Colours follow the active scale; geometry is divided by the zoom factor so the stripes keep their on-screen size
   function applyMissingHatch(k = currentMapZoomK) {
     const style = MISSING_STYLES[isBivariateMode ? "bicolor" : uiState.paletteKey] || MISSING_STYLES.bicolor;
     [missingPatternMain, missingPatternInset].forEach(pat => {
@@ -7552,8 +8207,6 @@
     maltaZoomBadgeText.text(`~${ratio.toFixed(1)}× zoom`);
   }
 
-  // clickDistance/tapDistance: d3-zoom swallows the "click" after ANY pointer movement (default 0 px).
-  // Trackpads (MacBook) and fingers (iPad/iPhone) always jitter a little, so selection never fired there.
   const zoom = d3.zoom()
     .scaleExtent([0.8, 8])
     .clickDistance(6)
@@ -7575,6 +8228,12 @@
     d3.select("#selected-count-label")
       .text(`Selected: ${uiState.selectedCountries.length} / ${MAX_SELECTED_COUNTRIES}`);
     d3.select("#btn-clear-selection").attr("disabled", uiState.selectedCountries.length ? null : true);
+    if (typeof syncFindLimitState === "function") {
+      syncFindLimitState();
+    }
+    if (typeof renderFindSuggestions === "function") {
+      renderFindSuggestions();
+    }
   }
 
   function isCountryOutlierForMap(info) {
@@ -7590,28 +8249,14 @@
 
     allCountryPaths
       .classed("selected-country", d => uiState.selectedCountries.includes(d._iso3 || resolveFeatureIso3(d)))
-      .classed("hovered-country", d => (d._iso3 || resolveFeatureIso3(d)) === hoveredIso)
-      .classed("dimmed-country", d => {
-        if (!uiState.markOutliers) return false;
-        const iso3 = d._iso3 || resolveFeatureIso3(d);
-        return !isCountryOutlierForMap(countryDataset[iso3]);
-      })
-      .classed("outlier-bright", d => {
-        if (!uiState.markOutliers) return false;
-        const iso3 = d._iso3 || resolveFeatureIso3(d);
-        return isCountryOutlierForMap(countryDataset[iso3]);
-      });
+      .classed("hovered-country", d => (d._iso3 || resolveFeatureIso3(d)) === hoveredIso);
 
     mapSvg.selectAll("circle.malta-locator-ring")
       .classed("active-hover", hoveredIso === "MLT");
 
-    // Z-order (outlier < selected < hovered). selection.sort() moves a node ONLY if it is out of order, so repeated
-    // hover events do not re-insert the <path> under the cursor. (The old .raise() re-inserted it on every
-    // mouseover; the browser then fired mouseout/mouseover again and the click landed on a different node.)
     const zRank = (d) => {
       const iso = d._iso3 || resolveFeatureIso3(d);
       let r = 0;
-      if (uiState.markOutliers && isCountryOutlierForMap(countryDataset[iso])) r = 1;
       if (uiState.selectedCountries.includes(iso)) r = 2;
       if (iso === hoveredIso) r = 3;
       return r;
@@ -7646,7 +8291,6 @@
     return true;
   }
 
-  // Remove one country from the selection (used by the "×" in the lollipop chart)
   function removeCountrySelection(iso3) {
     const idx = uiState.selectedCountries.indexOf(iso3);
     if (idx === -1) return false;
@@ -7721,17 +8365,12 @@
     selection
       .attr("class", d => {
         const iso3 = d._iso3 || resolveFeatureIso3(d);
-        const info = countryDataset[iso3];
-        const isOutlier = isCountryOutlierForMap(info);
         const isSelected = uiState.selectedCountries.includes(iso3);
         const isHovered = uiState.hoveredIso3 === iso3;
         const classes = ["country"];
         if (isInset) classes.push("malta-inset-path");
         if (isSelected) classes.push("selected-country");
         if (isHovered) classes.push("hovered-country");
-        if (uiState.markOutliers) {
-          classes.push(isOutlier ? "outlier-bright" : "dimmed-country");
-        }
         return classes.join(" ");
       })
       .attr("fill", d => {
@@ -7769,14 +8408,14 @@
     d3.select("#map-legend-bivariate").style("display", isBivariateMode ? "block" : "none");
 
     const factorText = FACTOR_LABELS[uiState.factorKey] || d3.select("#factor-select option:checked").text();
-    const outlierSuffix = uiState.markOutliers ? " [Outliers Marked]" : "";
     const scaleSuffix = (!isBivariateMode && uiState.scaleMode === "excl-outliers") ? " [Scale Excl. Outliers]" : "";
     d3.select("#map-subtitle").text(
       isBivariateMode
-        ? `Bicolor Map (${uiState.year}): ${uiState.crimeCategory} × ${factorText}${outlierSuffix}`
-        : `Choropleth Map (${uiState.year}): ${uiState.crimeCategory}${scaleSuffix}${outlierSuffix}`
+        ? `Bicolor Map (${uiState.year}): ${uiState.crimeCategory} × ${factorText}`
+        : `Choropleth Map (${uiState.year}): ${uiState.crimeCategory}${scaleSuffix}`
     );
     updateFareyaCharts();
+    if (scatterInitialized) refreshScatterFromMain();
   }
 
   d3.json("https://raw.githubusercontent.com/leakyMirror/map-of-europe/master/TopoJSON/europe.topojson")
@@ -7797,7 +8436,6 @@
 
       bindCountryEvents(mainPaths);
 
-      // Dashed locator ring around Malta (selection only on click, hover only highlights & shows tooltip)
       const maltaFeature = euCountries.find(f => f._iso3 === "MLT");
       if (maltaFeature) {
         const centroid = path.centroid(maltaFeature);
@@ -7890,12 +8528,11 @@
     });
 
   // ============================================================================
-  // STEP 2B: RANKED LOLLIPOP CHART (Highest to Lowest, Click Selection & Outliers)
+  // STEP 2B: RANKED LOLLIPOP CHART
   // ============================================================================
   const lollipopSvg = d3.select("#lollipop-svg");
   const IS_TOUCH = Boolean(window.matchMedia && window.matchMedia("(hover: none)").matches);
 
-  // Compact number format for the values printed next to the lollipop heads
   function fmtLolliValue(v) {
     if (!Number.isFinite(v)) return "n/a";
     const a = Math.abs(v);
@@ -7904,13 +8541,11 @@
     return d3.format(",.2~f")(v);
   }
 
-  // Sort mode that is really in effect ("factor" only makes sense in bivariate mode)
   function effectiveLollipopSort() {
     if (uiState.lollipopSort === "factor" && !isBivariateMode) return "crime";
     return uiState.lollipopSort;
   }
-  // Median over ALL years (2008–2024) and all countries for the current crime category.
-  // key: "crime" -> crime rate, "factor" -> the selected socioeconomic factor
+
   function overallMedianFor(key) {
     const vals = crimeRecords
       .filter(r => r.crime_category === uiState.crimeCategory)
@@ -7925,13 +8560,12 @@
     const activeHover = uiState.lollipopHoverIso3 || uiState.hoveredIso3;
     const isHovered = activeHover === d.iso3;
     const rowOutlier = isBivariateMode ? Boolean(d.isOutlier) : Boolean(d.isOutlierCrime);
-    const dimmedByOutlier = uiState.markOutliers && !rowOutlier;
-    const rowOpacity = dimmedByOutlier ? 0.24 : 1;
+    const rowOpacity = 1;
 
     const seriesColor = isSelected ? chartColors[selIdx % chartColors.length] : null;
     const labelColor = isSelected
       ? seriesColor
-      : (isHovered ? "#f8fafc" : (dimmedByOutlier ? "#64748b" : "#cbd5e1"));
+      : (isHovered ? "#f8fafc" : "#cbd5e1");
 
     return {
       selIdx,
@@ -7947,10 +8581,9 @@
   }
 
   function lollipopColStyle(d, st, colKey) {
-    const colOutlier = colKey === "crime" ? Boolean(d.isOutlierCrime) : Boolean(d.isOutlierFactor);
     return {
-      stem: st.isSelected ? st.seriesColor : (colOutlier ? "#facc15" : (st.isHovered ? "#e2e8f0" : "#475569")),
-      head: st.isSelected ? st.seriesColor : (colOutlier ? "#facc15" : (st.isHovered ? "#ffffff" : "#94a3b8")),
+      stem: st.isSelected ? st.seriesColor : (st.isHovered ? "#e2e8f0" : "#475569"),
+      head: st.isSelected ? st.seriesColor : (st.isHovered ? "#ffffff" : "#94a3b8"),
       value: st.isSelected ? st.seriesColor : (st.isHovered ? "#f8fafc" : "#94a3b8")
     };
   }
@@ -7962,7 +8595,6 @@
       const st = getLollipopRowStyle(d);
 
       g.attr("opacity", st.rowOpacity);
-      // Only show row tint when a country is actually selected (never on hover)
       g.select("rect.lollipop-row-bg")
         .attr("fill", st.isSelected ? st.seriesColor : "transparent")
         .attr("fill-opacity", st.isSelected ? 0.09 : 0);
@@ -7985,14 +8617,12 @@
           .attr("font-weight", st.isSelected || st.isHovered ? 700 : 400);
       });
 
-      // Remove "×": only on selected rows; faint by default, full strength on row hover (always full on touch devices)
       g.select("g.lollipop-remove")
         .style("display", st.isSelected ? null : "none")
         .attr("opacity", (IS_TOUCH || st.ownHover) ? 1 : 0.45);
     });
   }
 
-  // Sort buttons: [Value ↓ | A–Z] in univariate mode, [Crime ↓ | Factor ↓ | A–Z] in bivariate mode
   function renderLollipopControls() {
     const host = d3.select("#lollipop-sort");
     const sort = effectiveLollipopSort();
@@ -8015,7 +8645,7 @@
 
   function renderLollipopChart() {
     lollipopSvg.selectAll("*").remove();
-    uiState.lollipopHoverIso3 = null; // rows were just replaced, so a stale hover must not survive
+    uiState.lollipopHoverIso3 = null;
     renderLollipopControls();
 
     const bi = isBivariateMode;
@@ -8038,7 +8668,6 @@
       ? (a, b) => a.name.localeCompare(b.name)
       : byValueDesc(sortMode === "factor" ? "factor" : "val"));
 
-    // The SVG fills its box 1:1 (no scrolling): row height adapts to the number of countries
     const wrapNode = document.querySelector(".lollipop-scroll-wrap");
     const width = Math.max(240, Math.round((wrapNode && wrapNode.clientWidth) || 280));
     const height = Math.max(300, Math.round((wrapNode && wrapNode.clientHeight) || 520));
@@ -8056,14 +8685,14 @@
       return;
     }
 
-    const topPad = 38;               // column headers + median label live above the first row
+    const topPad = 38;
     const showOverall = uiState.lollipopOverallMedian;
-    const bottomPad = showOverall ? 20 : 6;   // room for the "overall" labels under the rows
+    const bottomPad = showOverall ? 20 : 6;
     const rowHeight = Math.max(14, Math.min(24, (height - topPad - bottomPad) / rows.length));
-    const labelColWidth = Math.min(112, Math.max(86, Math.round(width * 0.27)));
-    const removeGutter = 24;         // clickable area of the "×" at the right end of a selected row
+    const labelColWidth = Math.min(120, Math.max(98, Math.round(width * 0.27)));
+    const removeGutter = 24;
     const colGap = 16;
-    const valueGutter = 40;          // room for the value printed after the head
+    const valueGutter = 40;
     const headRadius = 4.6;
     const panelsLeft = labelColWidth + 8;
     const panelsRight = width - removeGutter;
@@ -8072,7 +8701,6 @@
     const exclOutliers = uiState.scaleMode === "excl-outliers";
     const bottomY = topPad + rows.length * rowHeight;
 
-    // One panel per variable: crime (always) + factor (bivariate mode only), both sharing the row order
     const panels = d3.range(nPanels).map(i => {
       const key = i === 0 ? "crime" : "factor";
       const x0 = panelsLeft + i * (panelW + colGap);
@@ -8094,7 +8722,6 @@
       cappedIso.size ? `* ${Array.from(cappedIso).join(", ")} CAPPED` : ""
     );
 
-    // Column headers: dynamic crime category & Cleveland-matching socioeconomic factor label
     panels.forEach(p => {
       const base = p.key === "crime"
         ? uiState.crimeCategory
@@ -8112,7 +8739,6 @@
         .append("title").text(base);
     });
 
-    // Baseline axis of each panel
     panels.forEach(p => {
       lollipopSvg.append("line")
         .attr("x1", p.x0).attr("x2", p.x0)
@@ -8131,7 +8757,6 @@
         .attr("class", "lollipop-row")
         .attr("opacity", st.rowOpacity);
 
-      // Row background (shown only when selected)
       rowG.append("rect")
         .attr("class", "lollipop-row-bg")
         .attr("x", 0)
@@ -8141,6 +8766,17 @@
         .attr("rx", 3)
         .attr("fill", "transparent")
         .style("pointer-events", "none");
+
+      if (st.isOutlier) {
+        rowG.append("path")
+          .attr("class", "lollipop-outlier-star")
+          .attr("transform", `translate(9,${yCenter})`)
+          .attr("d", d3.symbol().type(d3.symbolStar).size(46)())
+          .attr("fill", "#facc15")
+          .attr("stroke", "#0b0f19")
+          .attr("stroke-width", 0.6)
+          .style("pointer-events", "none");
+      }
 
       rowG.append("text")
         .attr("class", "lollipop-country-label")
@@ -8205,7 +8841,6 @@
         return `<strong>${d.name}</strong> (${uiState.year})${outText}${selText}${noticeText}${capText}<br/>Rate: <strong>${d3.format(",.2~f")(d.val)}</strong> / 100k inhab. <span style="color:#94a3b8;">(rank ${crimeRank.get(d.iso3)}/${crimeRank.size})</span>${factorLine}`;
       };
 
-      // Hit area over the whole row (label + plot + values); the "×" sits on top of it
       rowG.append("rect")
         .attr("class", "lollipop-stick-zone")
         .attr("x", 0)
@@ -8231,7 +8866,6 @@
           hideTooltip();
         })
         .on("click", (event) => {
-          // Clicking a row only SELECTS; a selected country is removed with the "×"
           if (uiState.selectedCountries.includes(d.iso3)) {
             showTooltipAt(event, buildTooltipHtml());
             return;
@@ -8240,7 +8874,6 @@
           if (changed) showTooltipAt(event, buildTooltipHtml());
         });
 
-      // Remove "×" (hidden until the row is selected)
       const cx = width - removeGutter / 2;
       const rm = rowG.append("g")
         .attr("class", "lollipop-remove")
@@ -8281,9 +8914,6 @@
         });
     });
 
-    // Median reference lines: every panel gets its own median for the selected year
-    // (grey dashed, label above) and, optionally, the median over all years
-    // (red dashed, label below the rows).
     const OVERALL_COLOR = "#f43f5e";
     panels.forEach(p => {
       const clampLabelX = (xv, text) => {
@@ -8323,8 +8953,9 @@
             .attr("x1", ox).attr("x2", ox)
             .attr("y1", topPad - 6).attr("y2", bottomY + 4)
             .attr("stroke", OVERALL_COLOR)
-            .attr("stroke-width", 1.5)
-            .attr("stroke-dasharray", "5 3")
+            .attr("stroke-width", 2.2)
+            .attr("stroke-linecap", "round")
+            .attr("stroke-dasharray", "0.1 5")
             .attr("opacity", 0.95)
             .style("pointer-events", "none");
           const overallLabel = `overall ${fmtLolliValue(overallVal)}`;
@@ -8344,7 +8975,6 @@
     updateLollipopVisualStates();
   }
 
-  // Re-render whenever the lollipop box changes size (window resize, description panel collapse, bivariate layout)
   let lollipopResizeTimer = null;
   const lollipopWrapNode = document.querySelector(".lollipop-scroll-wrap");
   if (window.ResizeObserver && lollipopWrapNode) {
@@ -8425,7 +9055,6 @@
     updateMapColors();
   });
 
-  // Ensures selecting the first option (e.g. GDP when already selected) also confirms cleanly
   factorSelect.on("click", function() {
     if (!backdrop.classed("visible")) return;
     if (Date.now() - factorModalOpenedAt < 180) return;
@@ -8437,7 +9066,7 @@
   });
 
   // ============================================================================
-  // STEP 4: Fareya — linked trend charts and percentile comparison
+  // STEP 4: LINKED TREND CHARTS AND PERCENTILE COMPARISON
   // ============================================================================
   const chartMetrics = [
     { key: 'crime_rate', label: 'Crime rate', unit: 'per 100,000' },
@@ -8576,11 +9205,9 @@
     });
   }
 
-  // Geometry shared by both middle charts so that their boxes, x-axes and legend rules line up
-  const MID_H = 440;        // viewBox height AND pixel height of both SVGs
-  const MID_AXIS_Y = 392;   // y of the bottom x-axis (lower line-chart panel / Cleveland plot)
+  const MID_H = 440;
+  const MID_AXIS_Y = 392;
 
-  // Label of a metric; the crime metric always follows the currently selected crime type
   function chartMetricLabel(m, compactLen) {
     if (m.key === 'crime_rate') {
       return compactLen ? compactCrimeLabel(uiState.crimeCategory, compactLen) : uiState.crimeCategory;
@@ -8588,8 +9215,6 @@
     return m.label;
   }
 
-  // Line-chart tooltip: countries are listed by value (highest on top). When the hovered year
-  // changes and the order changes with it, the rows glide to their new place (FLIP animation).
   function showTrendTooltip(event, year, m, series) {
     const rows = series.map(s => {
       const pt = s.points.find(p => p.year === year);
@@ -8628,7 +9253,6 @@
     root.firstChild.textContent = `${chartMetricLabel(m)} (${year})`;
     const box = root.lastChild;
 
-    // positions before re-ordering
     const before = new Map();
     box.querySelectorAll('.trend-tip-row').forEach(el => before.set(el.dataset.code, el.offsetTop));
 
@@ -8646,7 +9270,7 @@
       const outlierStr = r.outlier ? ` <span style="color:#facc15;font-weight:600;">★ Outlier</span>` : '';
       const html = `<span style="color:${r.color};font-weight:600;">${r.name}</span><span>${valStr}${outlierStr}</span>`;
       if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
-      box.appendChild(el);   // appending in sorted order = re-ordering
+      box.appendChild(el);
     });
 
     rows.forEach(r => {
@@ -8656,7 +9280,7 @@
       if (!dy) return;
       el.style.transition = 'none';
       el.style.transform = `translateY(${dy}px)`;
-      el.getBoundingClientRect();                       // force layout
+      el.getBoundingClientRect();
       el.style.transition = 'transform 0.22s ease';
       el.style.transform = 'translateY(0)';
     });
@@ -8678,7 +9302,6 @@
       return;
     }
 
-    // One panel uses the whole height; two panels are stacked, the lower one ends on MID_AXIS_Y
     const plotTop = 30;
     const stacked = metrics.length > 1;
     const plotH = stacked ? 150 : MID_AXIS_Y - plotTop;
@@ -8735,8 +9358,7 @@
         .attr('stroke', '#94a3b8')
         .attr('stroke-dasharray', '3 4');
 
-      // With "Mark outliers" the connecting lines are dimmed too; only outlier points stay bright
-      const lineOpacity = uiState.markOutliers ? 0.22 : 0.92;
+      const lineOpacity = 0.92;
       series.forEach(s => {
         const dash = chartDashes[s.i % chartDashes.length];
         const color = chartColors[s.i % chartColors.length];
@@ -8752,11 +9374,7 @@
       });
 
       const allValidPts = series
-        .flatMap(s => s.points.filter(p => Number.isFinite(p.value)))
-        .sort((a, b) => {
-          if (!uiState.markOutliers) return 0;
-          return Number(Boolean(a.outlier)) - Number(Boolean(b.outlier));
-        });
+        .flatMap(s => s.points.filter(p => Number.isFinite(p.value)));
 
       g.append('g')
         .selectAll('path')
@@ -8767,10 +9385,6 @@
         .attr('fill', p => chartColors[p.i % chartColors.length])
         .attr('stroke', '#0b0f19')
         .attr('stroke-width', 1)
-        .attr('opacity', p => {
-          if (!uiState.markOutliers) return 1;
-          return p.outlier ? 1 : 0.25;
-        })
         .style('pointer-events', 'none');
 
       g.append('rect')
@@ -8804,7 +9418,6 @@
     return 100 * (lower + (equal - 1) / 2) / (values.length - 1);
   }
 
-  // Cleveland plot: rows sorted by spread; remembers each row's last y so re-ordered rows can glide
   const clevelandRowY = new Map();
   const CLEVELAND_ROW_TOP = 48;
   const CLEVELAND_ROW_H = 65;
@@ -8826,7 +9439,6 @@
 
     chartText(svg, 12, 31, 'Rows sorted by spread (thick bar between the outermost countries) – smallest on top', 'start', '#94a3b8', 10);
 
-    // One shared x-axis: 0 = least favourable ... 100 = most favourable
     const X = d3.scaleLinear().domain([0, 100]).range([125, 465]);
 
     const candidateCodes = Array.from(new Set([
@@ -8834,11 +9446,10 @@
       ...codes.map(chartCountryCode)
     ]));
 
-    // ---- 1) compute every row (positions, spread) ----
     const baseOrder = ['pps', 'education', 'crime_rate', 'unemployment', 'poverty'];
     const rows = baseOrder.map((key, order) => {
       const m = chartMetrics.find(mm => mm.key === key);
-      const negative = !(key === 'pps' || key === 'education');   // lower value = more favourable
+      const negative = !(key === 'pps' || key === 'education');
 
       const allCandidateEntries = candidateCodes
         .map(c => ({
@@ -8877,7 +9488,6 @@
       return { m, key, negative, order, dots, values, n: values.length, spread, missing };
     });
 
-    // narrowest spread on top; rows without a measurable spread go last
     rows.sort((a, b) => {
       const fa = Number.isFinite(a.spread), fb = Number.isFinite(b.spread);
       if (fa && fb) return (a.spread - b.spread) || (a.order - b.order);
@@ -8886,7 +9496,6 @@
       return a.order - b.order;
     });
 
-   // ---- 2) grid + clean axis without tick numbers ----
     [0, 25, 50, 75, 100].forEach(t => {
       svg.append('line')
         .attr('x1', X(t)).attr('x2', X(t))
@@ -8900,12 +9509,10 @@
       .attr('color', '#94a3b8')
       .call(d3.axisBottom(X).tickValues([0, 25, 50, 75, 100]).tickFormat(() => ''));
 
-    // Axis end & midpoint labels
     chartText(svg, 77, MID_AXIS_Y + 24, 'Less favourable', 'start', '#f1f5f9', 12.5, 700);
     chartText(svg, X(50), MID_AXIS_Y + 23, '50 %ile', 'middle', '#94a3b8', 11, 600);
     chartText(svg, 512, MID_AXIS_Y + 24, 'More favourable', 'end', '#f1f5f9', 12.5, 700);
 
-    // ---- 3) rows ----
     rows.forEach((row, idx) => {
       const m = row.m;
       const yNew = CLEVELAND_ROW_TOP + CLEVELAND_ROW_H * (idx + 0.5);
@@ -8929,7 +9536,6 @@
         .attr('x1', 125).attr('x2', 465).attr('y1', 0).attr('y2', 0)
         .attr('stroke', '#334155');
 
-      // Axis end labels ("high" / "low") depending on what each end represents for this metric
       const leftEndLabel = row.negative ? 'high' : 'low';
       const rightEndLabel = row.negative ? 'low' : 'high';
       rowG.append('text')
@@ -8950,7 +9556,6 @@
         .style('pointer-events', 'none')
         .text(rightEndLabel);
 
-      // spread: thick bar between the outermost points
       if (row.dots.length >= 2) {
         const lo = d3.least(row.dots, d => d.fav);
         const hi = d3.greatest(row.dots, d => d.fav);
@@ -8960,14 +9565,13 @@
           .attr('class', 'cleveland-spread')
           .attr('x1', X(lo.fav)).attr('x2', X(hi.fav)).attr('y1', 0).attr('y2', 0)
           .attr('stroke', '#94a3b8').attr('stroke-width', 7).attr('stroke-linecap', 'round')
-          .attr('opacity', uiState.markOutliers ? 0.16 : 0.42)
+          .attr('opacity', 0.42)
           .style('cursor', 'help')
           .on('mouseenter', e => showTooltipAt(e, spreadTip()))
           .on('mousemove', e => showTooltipAt(e, spreadTip()))
           .on('mouseleave', () => hideTooltip());
       }
 
-      // dots (vertical dodge for near-identical positions)
       const positioned = row.dots.map(d => ({ ...d, baseX: X(d.fav), x: X(d.fav), dy: 0 }));
       const sortedByX = [...positioned].sort((a, b) => a.baseX - b.baseX);
       const minGapPx = 11;
@@ -8988,10 +9592,7 @@
         }
       }
 
-      const drawOrder = [...positioned].sort((a, b) => {
-        if (!uiState.markOutliers) return 0;
-        return Number(Boolean(a.outlier)) - Number(Boolean(b.outlier));
-      });
+      const drawOrder = [...positioned];
 
       const marks = rowG.append('g')
         .selectAll('path')
@@ -9002,10 +9603,6 @@
         .attr('fill', d => chartColors[d.i % chartColors.length])
         .attr('stroke', '#0b0f19')
         .attr('stroke-width', 1)
-        .attr('opacity', d => {
-          if (!uiState.markOutliers) return 1;
-          return d.outlier ? 1 : 0.25;
-        })
         .style('cursor', 'pointer');
 
       chartTooltip(marks, d => {
@@ -9033,25 +9630,16 @@
     rebuildChartIndexes();
     updateTrendChart();
     updateClevelandPlot();
-    // map selection changed -> refresh rings + legend in the scatterplot
     if (typeof scatterInitialized !== "undefined" && scatterInitialized) updateScatterSelection();
   }
 
   updateFareyaCharts();
 
   // ============================================================================
-  // STEP 5: BOTTOM SCATTERPLOT
-  //   - transparency + draw order (small marks on top) + hover highlight
-  //   - shared tooltip only for strongly overlapping marks
-  //   - "Mark outliers" dims the non-outliers (no ring)
-  //   - countries selected on the map get a ring in their series colour + a legend on the left
+  // STEP 5: BOTTOM SCATTERPLOT + COUNTRY SELECTION + FIND AUTOCOMPLETE + EUROZONE BUTTONS
   // ============================================================================
-
-  // Two marks share one tooltip only when the SMALLER circle is covered by the other
-  // one by more than this share of its area (0.5 = 50 %). Tune here if needed.
   const OVERLAP_TOOLTIP_THRESHOLD = 0.5;
 
-  // Legends are HTML elements below the plot, so the SVG only needs room for the axes
   const SCATTER_VIEW_W = 860;
   const SCATTER_VIEW_H = 360;
 
@@ -9068,17 +9656,41 @@
     scaleType: "lin",
     colorBy: "regions",
     sizeByPop: true,
-    markOutliers: false
+    activeRegions: new Set(),
+    activeEurozone: new Set(),   // "euro" | "non_euro"
+    sync: true
   };
 
-  const regionColors = {
-    "West": "#38bdf8",
-    "North": "#4ade80",
-    "South": "#facc15",
-    "East": "#f43f5e"
-  };
+  function scatterParams() {
+    return scatterState.sync
+      ? { year: uiState.year, crime: uiState.crimeCategory, factor: uiState.factorKey }
+      : { year: uiState.scatterYear, crime: uiState.scatterCrimeCategory, factor: uiState.scatterFactorKey };
+  }
 
-  // Share of the smaller circle's area that is covered by the other circle (0 … 1)
+  function refreshScatterFromMain() {
+    if (scatterState.sync) renderScatterplot();
+  }
+
+  const SCATTER_COLORS = {
+    euro: "#56B4E9",
+    nonEuro: "#E69F00",
+    uniform: "#cbd5e1"
+  };
+  const REGION_DEFS = [
+    { key: "West",  label: "Western Europe",  color: "#56B4E9" },
+    { key: "North", label: "Northern Europe", color: "#009E73" },
+    { key: "South", label: "Southern Europe", color: "#E69F00" },
+    { key: "East",  label: "Eastern Europe",  color: "#CC79A7" }
+  ];
+  const EUROZONE_DEFS = [
+    { key: "euro",     label: "Eurozone Member (filled)", color: SCATTER_COLORS.euro,    hollow: false },
+    { key: "non_euro", label: "Non-Eurozone (hollow)",      color: SCATTER_COLORS.nonEuro, hollow: true }
+  ];
+  const regionColors = Object.fromEntries(REGION_DEFS.map(r => [r.key, r.color]));
+
+  const scatterRScale = d3.scaleSqrt().domain([0.5, 85]).range([4.5, 14]);
+  const SCATTER_POP_REFS = [1, 5, 20, 80];
+
   function circleOverlapShare(x1, y1, r1, x2, y2, r2) {
     const d = Math.hypot(x1 - x2, y1 - y2);
     const rMin = Math.min(r1, r2);
@@ -9090,115 +9702,304 @@
     return (a1 + a2 - tri) / (Math.PI * rMin * rMin);
   }
 
-  // Filled by renderScatterplot(); lets the selection overlay be redrawn without a full re-render
-  let scatterLayout = null;
-  var scatterInitialized = false;   // var: updateFareyaCharts() may run before this point
+  function clearScatterHover() {
+    const layer = scatterG.select("g.scatter-hover-layer");
+    if (layer.empty() || layer.selectAll("*").empty()) return;
+    layer.selectAll("*").remove();
+    hideTooltip();
+  }
+  scatterSvg.on("mouseleave", clearScatterHover);
+  document.addEventListener("pointerdown", ev => {
+    if (!(ev.target.classList && ev.target.classList.contains("data-point"))) clearScatterHover();
+  });
 
-  // Rings (in series colour) around the points of the map-selected countries + their legend
+  let scatterLayout = null;
+  var scatterInitialized = true;
+
+  const SELECTION_SHAPES = ["triangle", "square", "diamond", "hexagon"];
+
+  function selectionOutlinePath(idx, R) {
+    switch (SELECTION_SHAPES[idx % SELECTION_SHAPES.length]) {
+      case "square":
+        return `M${-R},${-R}H${R}V${R}H${-R}Z`;
+      case "diamond": {
+        const h = R * Math.SQRT2;
+        return `M0,${-h}L${h},0L0,${h}L${-h},0Z`;
+      }
+      case "hexagon": {
+        const rc = R * 2 / Math.sqrt(3);
+        return Array.from({ length: 6 }, (_, k) => {
+          const a = k * Math.PI / 3;
+          return `${k === 0 ? "M" : "L"}${(rc * Math.cos(a)).toFixed(2)},${(rc * Math.sin(a)).toFixed(2)}`;
+        }).join("") + "Z";
+      }
+      default: {
+        const w = Math.sqrt(3) * R;
+        return `M0,${-2 * R}L${w},${R}L${-w},${R}Z`;
+      }
+    }
+  }
+
   function updateScatterSelection() {
     if (!scatterLayout) return;
-    const { rawData, snap, pointPositions, getRadius, clipId } = scatterLayout;
+    const { rawData, snap, pointPositions, getRadius } = scatterLayout;
     const ringLayer = scatterG.select("g.scatter-ring-layer");
     ringLayer.selectAll("*").remove();
 
     const selected = uiState.selectedCountries.map((iso3, idx) => {
       const datum = rawData.find(d => d.iso3 === iso3) || null;
-      const name = (datum && datum.name) || (snap[iso3] && snap[iso3].name) || (countryDataset[iso3] && countryDataset[iso3].name) || iso3;
-      return { iso3, name, datum, color: chartColors[idx % chartColors.length] };
+      const name = (datum && datum.name) || (snap[iso3] && snap[iso3].name) || (countryDataset[iso3] && countryDataset[iso3].name) || chartNames.get(iso3) || iso3;
+      return { iso3, idx, name, datum, color: chartColors[idx % chartColors.length] };
     });
 
     selected.filter(s => s.datum).forEach(s => {
       const pos = pointPositions.get(s.datum);
       if (!pos) return;
-      // dark halo underneath keeps the coloured ring readable on top of neighbouring points
-      ringLayer.append("circle")
-        .attr("cx", pos.x).attr("cy", pos.y)
-        .attr("r", getRadius(s.datum) + 4)
-        .attr("fill", "none").attr("stroke", "#0b0f19").attr("stroke-width", 5).attr("opacity", 0.55);
-      ringLayer.append("circle")
-        .attr("class", "selection-ring")
-        .attr("cx", pos.x).attr("cy", pos.y)
-        .attr("r", getRadius(s.datum) + 4)
-        .attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2.4);
+      const path = selectionOutlinePath(s.idx, getRadius(s.datum) + 3);
+      const g = ringLayer.append("g").attr("transform", `translate(${pos.x},${pos.y})`);
+      g.append("path").attr("d", path)
+        .attr("fill", "none").attr("stroke", "#0b0f19").attr("stroke-width", 5.5)
+        .attr("stroke-linejoin", "round").attr("opacity", 0.6);
+      g.append("path").attr("class", "selection-ring").attr("d", path)
+        .attr("fill", "none").attr("stroke", "#ffffff").attr("stroke-width", 2.4)
+        .attr("stroke-linejoin", "round");
     });
-    if (clipId) ringLayer.attr("clip-path", `url(#${clipId})`);
 
     renderScatterSelectionLegend(selected);
   }
 
-  // "Selected on map" row below the plot - only visible when countries are selected
   function renderScatterSelectionLegend(selected) {
     const row = d3.select("#scatter-selection-legend");
     row.html("");
     if (!selected.length) { row.style("display", "none"); return; }
     row.style("display", null);
-    row.append("span").attr("class", "scatter-legend-title").text("Selected on map:");
+    row.append("span").attr("class", "scatter-legend-title").text("Selected:");
     selected.forEach(sel => {
       const item = row.append("div").attr("class", "legend-item")
         .style("opacity", sel.datum ? 1 : 0.45)
-        .attr("title", sel.datum ? sel.name : `${sel.name}: no data for this year / scale`);
-      item.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14")
-        .append("circle").attr("r", 5).attr("fill", "none")
-        .attr("stroke", sel.color).attr("stroke-width", 2.2);
-      item.append("span").style("color", sel.datum ? sel.color : "#94a3b8").style("font-weight", 600).text(sel.name);
+        .attr("title", sel.datum ? `${sel.name} (click to remove)` : `${sel.name}: no data for this year / scale (click to remove)`)
+        .style("cursor", "pointer")
+        .on("click", () => removeCountrySelection(sel.iso3));
+      const icon = item.append("svg").attr("width", 20).attr("height", 20).attr("viewBox", "-12 -12 24 24");
+      icon.append("circle").attr("r", 2.4).attr("fill", "#94a3b8").attr("fill-opacity", 0.7);
+      icon.append("path").attr("d", selectionOutlinePath(sel.idx, 5.5))
+        .attr("fill", "none").attr("stroke", "#ffffff").attr("stroke-width", 2)
+        .attr("stroke-linejoin", "round");
+      item.append("span").style("color", sel.datum ? "#ffffff" : "#94a3b8").style("font-weight", 600).text(sel.name);
     });
   }
 
-  // Colour legend (EU region / currency union / ...) below the plot, one line when it fits
-  function renderScatterLegend() {
-    const row = d3.select("#scatter-legend");
-    row.html("");
-    let legendTitle, legendItems;
+  function scatterEuroKey(d) {
+    return d.euro ? "euro" : "non_euro";
+  }
+
+  function scatterPointColor(d) {
+    if (scatterState.colorBy === "regions") return regionColors[d.region] || SCATTER_COLORS.uniform;
+    if (scatterState.colorBy === "eurozone") return d.euro ? SCATTER_COLORS.euro : SCATTER_COLORS.nonEuro;
+    return SCATTER_COLORS.uniform;
+  }
+
+  function scatterPointIsHollow(d) {
+    return scatterState.colorBy === "eurozone" && !d.euro;
+  }
+
+  function scatterPointIsDimmed(d) {
     if (scatterState.colorBy === "regions") {
-      legendTitle = "EU Region";
-      legendItems = [
-        { label: "Western Europe", color: "#38bdf8" },
-        { label: "Northern Europe", color: "#4ade80" },
-        { label: "Southern Europe", color: "#facc15" },
-        { label: "Eastern Europe", color: "#f43f5e" }
-      ];
-    } else if (scatterState.colorBy === "eurozone") {
-      legendTitle = "Currency Union";
-      legendItems = [
-        { label: "Eurozone Member", color: "#38bdf8" },
-        { label: "Non-Eurozone", color: "#f43f5e" }
-      ];
-    } else {
-      legendTitle = "Countries";
-      legendItems = [{ label: "EU27 Member State", color: "#f97316" }];
+      return scatterState.activeRegions.size > 0 && !scatterState.activeRegions.has(d.region);
     }
-    if (scatterState.markOutliers) {
-      legendItems.push({ label: "Non-outlier (dimmed)", color: "#94a3b8", isDim: true });
+    if (scatterState.colorBy === "eurozone") {
+      return scatterState.activeEurozone.size > 0 && !scatterState.activeEurozone.has(scatterEuroKey(d));
     }
-    row.append("span").attr("class", "scatter-legend-title").text(legendTitle + ":");
-    legendItems.forEach(it => {
-      const item = row.append("div").attr("class", "legend-item");
-      item.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14")
-        .append("circle").attr("r", 5).attr("fill", it.color)
-        .attr("fill-opacity", it.isDim ? 0.2 : 1)
-        .attr("stroke", "#0b0f19").attr("stroke-opacity", it.isDim ? 0.35 : 1).attr("stroke-width", 1);
-      item.append("span").text(it.label);
+    return false;
+  }
+
+  function scatterPointIsHighlighted(d) {
+    if (scatterState.colorBy === "regions") {
+      return scatterState.activeRegions.has(d.region);
+    }
+    if (scatterState.colorBy === "eurozone") {
+      return scatterState.activeEurozone.has(scatterEuroKey(d));
+    }
+    return false;
+  }
+
+  function styleScatterDots(sel, getRadius) {
+    sel
+      .attr("r", d => getRadius(d) - (scatterPointIsHollow(d) ? 1 : 0))
+      .attr("fill", scatterPointColor)
+      .attr("fill-opacity", d => scatterPointIsHollow(d) ? 0 : (scatterPointIsDimmed(d) ? 0.12 : (scatterPointIsHighlighted(d) ? 0.92 : 0.7)))
+      .attr("stroke", d => scatterPointIsHollow(d) ? scatterPointColor(d) : "#0b0f19")
+      .attr("stroke-width", d => scatterPointIsHollow(d) ? 2.6 : 1.2)
+      .attr("stroke-opacity", d => scatterPointIsDimmed(d) ? 0.28 : 1)
+      .style("pointer-events", "all");
+  }
+
+  const scatterDrawOrder = getRadius => (a, b) =>
+    (Number(scatterPointIsDimmed(b)) - Number(scatterPointIsDimmed(a))) || (getRadius(b) - getRadius(a));
+
+  function refreshScatterPointStyles() {
+    if (!scatterLayout || !scatterLayout.pointsLayer) return;
+    const { pointsLayer, getRadius } = scatterLayout;
+    const dots = pointsLayer.selectAll("circle.data-point");
+    styleScatterDots(dots, getRadius);
+    dots.sort(scatterDrawOrder(getRadius));
+  }
+
+  function toggleScatterRegion(key) {
+    const set = scatterState.activeRegions;
+    if (set.has(key)) set.delete(key); else set.add(key);
+    if (set.size >= REGION_DEFS.length) set.clear();
+    updateRegionButtons();
+    refreshScatterPointStyles();
+  }
+
+  function toggleScatterEurozone(key) {
+    const set = scatterState.activeEurozone;
+    if (set.has(key)) set.delete(key); else set.add(key);
+    if (set.size >= EUROZONE_DEFS.length) set.clear();
+    updateEurozoneButtons();
+    refreshScatterPointStyles();
+  }
+
+  function updateRegionButtons() {
+    const set = scatterState.activeRegions;
+    d3.selectAll("#scatter-legend button.region-btn[data-region]").each(function() {
+      const btn = d3.select(this);
+      const on = set.has(btn.attr("data-region"));
+      btn.classed("active", on)
+        .classed("muted", set.size > 0 && !on)
+        .attr("aria-pressed", on ? "true" : "false");
     });
   }
+
+  function updateEurozoneButtons() {
+    const set = scatterState.activeEurozone;
+    d3.selectAll("#scatter-legend button.region-btn[data-eurozone]").each(function() {
+      const btn = d3.select(this);
+      const on = set.has(btn.attr("data-eurozone"));
+      btn.classed("active", on)
+        .classed("muted", set.size > 0 && !on)
+        .attr("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function legendDot(svgSel, color, hollow) {
+    const c = svgSel.append("circle");
+    if (hollow) {
+      c.attr("r", 4.1).attr("fill", color).attr("fill-opacity", 0).attr("stroke", color).attr("stroke-width", 2.4);
+    } else {
+      c.attr("r", 5).attr("fill", color).attr("stroke", "#0b0f19").attr("stroke-width", 1);
+    }
+  }
+
+  function renderScatterLegend() {
+    const row = d3.select("#scatter-legend");
+    const mode = scatterState.colorBy;
+
+    if (mode === "regions" && row.attr("data-mode") === "regions" && !row.select("button.region-btn[data-region]").empty()) {
+      updateRegionButtons();
+      return;
+    }
+    if (mode === "eurozone" && row.attr("data-mode") === "eurozone" && !row.select("button.region-btn[data-eurozone]").empty()) {
+      updateEurozoneButtons();
+      return;
+    }
+
+    row.html("").attr("data-mode", mode);
+
+    if (mode === "regions") {
+      row.append("span").attr("class", "scatter-legend-title").text("EU Region:");
+      REGION_DEFS.forEach(def => {
+        const btn = row.append("button")
+          .attr("type", "button")
+          .attr("class", "region-btn")
+          .attr("data-region", def.key)
+          .attr("aria-pressed", "false")
+          .attr("title", "Click to highlight this region (select all four to reset)")
+          .on("click", () => toggleScatterRegion(def.key));
+        legendDot(btn.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14"), def.color, false);
+        btn.append("span").text(def.label);
+      });
+      row.append("span").attr("class", "scatter-legend-hint").text("click to highlight");
+      updateRegionButtons();
+      return;
+    }
+
+    if (mode === "eurozone") {
+      row.append("span").attr("class", "scatter-legend-title").text("Currency Union:");
+      EUROZONE_DEFS.forEach(def => {
+        const btn = row.append("button")
+          .attr("type", "button")
+          .attr("class", "region-btn")
+          .attr("data-eurozone", def.key)
+          .attr("aria-pressed", "false")
+          .attr("title", "Click to highlight this group (select both to reset)")
+          .on("click", () => toggleScatterEurozone(def.key));
+        legendDot(btn.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14"), def.color, def.hollow);
+        btn.append("span").text(def.label);
+      });
+      row.append("span").attr("class", "scatter-legend-hint").text("click to highlight");
+      updateEurozoneButtons();
+      return;
+    }
+
+    row.append("span").attr("class", "scatter-legend-title").text("Countries:");
+    const item = row.append("div").attr("class", "legend-item");
+    legendDot(item.append("svg").attr("width", 14).attr("height", 14).attr("viewBox", "-7 -7 14 14"), SCATTER_COLORS.uniform, false);
+    item.append("span").text("EU27 Member State");
+  }
+
+  function renderScatterSizeLegend() {
+    const host = d3.select("#scatter-size-legend");
+    host.html("");
+    const on = scatterState.sizeByPop;
+    host.style("display", on ? null : "none");
+    d3.select("#size-legend-panel-slot").style("display", on ? null : "none");
+    if (!on) return;
+    host.append("span").attr("class", "size-legend-title").text("Population:");
+    SCATTER_POP_REFS.forEach(v => {
+      const r = scatterRScale(v);
+      const box = Math.ceil(r * 2 + 4);
+      const item = host.append("span").attr("class", "size-legend-item");
+      item.append("svg").attr("width", box).attr("height", box).attr("viewBox", `${-box / 2} ${-box / 2} ${box} ${box}`)
+        .append("circle").attr("r", r)
+        .attr("fill", "#cbd5e1").attr("fill-opacity", 0.12)
+        .attr("stroke", "#cbd5e1").attr("stroke-width", 1.4);
+      item.append("span").text(`${v} M`);
+    });
+  }
+
+  const sizeLegendEl = document.getElementById("scatter-size-legend");
+  const sizeLegendPanelSlot = document.getElementById("size-legend-panel-slot");
+  const scatterLegendsEl = document.querySelector(".scatter-legends");
+  const narrowLayoutMQ = window.matchMedia("(max-width: 1024px)");
+  function placeSizeLegend() {
+    if (narrowLayoutMQ.matches) {
+      scatterLegendsEl.insertBefore(sizeLegendEl, document.getElementById("scatter-selection-legend"));
+    } else {
+      sizeLegendPanelSlot.appendChild(sizeLegendEl);
+    }
+  }
+  if (narrowLayoutMQ.addEventListener) narrowLayoutMQ.addEventListener("change", placeSizeLegend);
+  else if (narrowLayoutMQ.addListener) narrowLayoutMQ.addListener(placeSizeLegend);
+  placeSizeLegend();
 
   function renderScatterplot() {
     scatterG.selectAll("*").remove();
     scatterLayout = null;
     renderScatterLegend();
+    renderScatterSizeLegend();
+    renderFindSuggestions();
 
-    const snap = buildDatasetSnapshot(
-      uiState.scatterYear,
-      uiState.scatterCrimeCategory,
-      uiState.scatterFactorKey
-    );
+    hideTooltip();
+    const sp = scatterParams();
+    const snap = buildDatasetSnapshot(sp.year, sp.crime, sp.factor);
 
     const allData = Object.values(snap).filter(d => Number.isFinite(d.crime) && Number.isFinite(d.factor));
 
     const getX = d => scatterState.swapAxes ? d.factor : d.crime;
     const getY = d => scatterState.swapAxes ? d.crime : d.factor;
     const isLog = scatterState.scaleType === "log";
-    // A logarithmic scale is undefined for zero/negative values. Exclude those
-    // records consistently from the plotted points and the selection rings.
     const rawData = allData.filter(d => !isLog || (getX(d) > 0 && getY(d) > 0));
     if (rawData.length === 0) {
       scatterG.append("text")
@@ -9213,15 +10014,13 @@
       return;
     }
 
-    const factorLabel = d3.select(`#scatter-factor-select option[value="${uiState.scatterFactorKey}"]`).text();
-    const xLabelText = scatterState.swapAxes ? factorLabel : uiState.scatterCrimeCategory;
-    const yLabelText = scatterState.swapAxes ? uiState.scatterCrimeCategory : factorLabel;
+    const factorLabel = d3.select(`#scatter-factor-select option[value="${sp.factor}"]`).text();
+    const xLabelText = scatterState.swapAxes ? factorLabel : sp.crime;
+    const yLabelText = scatterState.swapAxes ? sp.crime : factorLabel;
 
     const xExtent = d3.extent(rawData, getX);
     const yExtent = d3.extent(rawData, getY);
 
-    // Pad domains in transformed space for log axes; avoid zero/invalid bounds
-    // and ensure constant-valued datasets still get a usable domain.
     const paddedDomain = (extent, logarithmic) => {
       let [lo, hi] = extent;
       if (logarithmic) {
@@ -9249,19 +10048,13 @@
       .domain(yDomain)
       .range([sHeight, 0]);
 
-    // Clip marks and rings to the plot area
     const clipId = "scatter-plot-clip";
     scatterG.append("defs").append("clipPath").attr("id", clipId)
       .append("rect").attr("x", 0).attr("y", 0)
       .attr("width", sWidth).attr("height", sHeight);
 
-    const rScale = d3.scaleSqrt().domain([0.5, 85]).range([4.5, 14]);
-    const getRadius = d => scatterState.sizeByPop ? rScale(d.pop) : 6.5;
+    const getRadius = d => scatterState.sizeByPop ? scatterRScale(d.pop) : 6.5;
 
-    // Visual positions are separate from original data values used by axes and tooltips.
-    // When population sizing is off, equal-size marks can completely hide one another.
-    // Apply a small, deterministic collision layout in screen space only; values and
-    // tooltips remain exact.
     const pointPositions = new Map();
     const basePositions = rawData.map((d, i) => {
       const x = xScale(getX(d)), y = yScale(getY(d));
@@ -9311,41 +10104,39 @@
       .attr("fill", "#f1f5f9").attr("font-size", "12px").attr("font-weight", "600")
       .text(yLabelText);
 
-    // "Mark outliers": no ring any more - non-outliers are simply dimmed strongly
-    const markOut = scatterState.markOutliers;
-    const baseFillOpacity = d => markOut ? (d.isOutlier ? 0.92 : 0.2) : 0.68;
-    const baseStrokeOpacity = d => (markOut && !d.isOutlier) ? 0.35 : 1;
-
-    // Draw large marks first and small marks last so smaller countries remain visible.
-    const renderData = [...rawData].sort((a, b) => getRadius(b) - getRadius(a));
+    const renderData = [...rawData].sort(scatterDrawOrder(getRadius));
     const pointsLayer = scatterG.append("g").attr("class", "scatter-points-layer");
-    // Rings of map-selected countries live above the points (filled by updateScatterSelection)
+    scatterG.append("g").attr("class", "scatter-hover-layer").attr("clip-path", `url(#${clipId})`).style("pointer-events", "none");
     scatterG.append("g").attr("class", "scatter-ring-layer").style("pointer-events", "none");
 
-    pointsLayer.selectAll("circle.data-point")
+    const dots = pointsLayer.selectAll("circle.data-point")
       .data(renderData)
       .enter()
       .append("circle")
       .attr("class", "data-point")
       .attr("clip-path", `url(#${clipId})`)
       .attr("cx", d => pointPositions.get(d)?.x ?? xScale(getX(d)))
-      .attr("cy", d => pointPositions.get(d)?.y ?? yScale(getY(d)))
-      .attr("r", d => getRadius(d))
-      .attr("fill", d => {
-        if (scatterState.colorBy === "regions") return regionColors[d.region] || "#f97316";
-        if (scatterState.colorBy === "eurozone") return d.euro ? "#38bdf8" : "#f43f5e";
-        return "#f97316";
-      })
-      .attr("fill-opacity", baseFillOpacity)
-      .attr("stroke", "#0b0f19")
-      .attr("stroke-opacity", baseStrokeOpacity)
-      .attr("stroke-width", 1.2)
-      .style("cursor", "pointer")
-      .on("mouseover", function(event, d) {
-        d3.select(this).raise().attr("stroke", "#ffffff").attr("stroke-opacity", 1).attr("stroke-width", 2.4).attr("fill-opacity", 1);
+      .attr("cy", d => pointPositions.get(d)?.y ?? yScale(getY(d)));
+    styleScatterDots(dots, getRadius);
 
-        // Only marks that are covered by (or cover) the hovered mark by more than
-        // OVERLAP_TOOLTIP_THRESHOLD of the smaller circle's area share the tooltip.
+    dots
+      .style("cursor", "pointer")
+      .on("click", function(event, d) {
+        event.stopPropagation();
+        toggleCountrySelection(d.iso3, d.name, event);
+      })
+      .on("mouseover", function(event, d) {
+        const hoverLayer = scatterG.select("g.scatter-hover-layer");
+        hoverLayer.selectAll("*").remove();
+        const hoverPos = pointPositions.get(d);
+        if (hoverPos) {
+          const hollow = scatterPointIsHollow(d);
+          hoverLayer.append("circle")
+            .attr("cx", hoverPos.x).attr("cy", hoverPos.y).attr("r", getRadius(d) - (hollow ? 1 : 0))
+            .attr("fill", hollow ? "none" : scatterPointColor(d)).attr("fill-opacity", 1)
+            .attr("stroke", "#ffffff").attr("stroke-width", hollow ? 3 : 2.4);
+        }
+
         const hp = pointPositions.get(d);
         const overlappingCountries = rawData.filter(other => {
           if (other === d) return true;
@@ -9356,7 +10147,11 @@
 
         const countryDetails = overlappingCountries.map(country => {
           const outlierBadge = country.isOutlier ? `<span style="color:#facc15;font-weight:600;"> ★ Outlier</span>` : "";
-          return `<div style="padding:5px 0;border-top:1px solid #334155;"><strong>${country.name}</strong> (${country.region})${outlierBadge}<br/>Crime: ${country.crime} | ${uiState.scatterFactorKey}: ${country.factor}<br/>Pop: ${country.pop}M</div>`;
+          const selIdx = uiState.selectedCountries.indexOf(country.iso3);
+          const selBadge = selIdx !== -1
+            ? `<div style="color:var(--selection-border);font-weight:600;margin-top:2px;">✓ Selected (${selIdx + 1}/${MAX_SELECTED_COUNTRIES}) – click to toggle</div>`
+            : `<div style="color:#94a3b8;font-size:10.5px;margin-top:2px;">Click to select</div>`;
+          return `<div style="padding:5px 0;border-top:1px solid #334155;"><strong>${country.name}</strong> (${country.region})${outlierBadge}<br/>Crime: ${country.crime} | ${sp.factor}: ${country.factor}<br/>Pop: ${country.pop}M${selBadge}</div>`;
         }).join("");
 
         showTooltipAt(event, `<strong>${overlappingCountries.length > 1 ? `Overlapping countries (${overlappingCountries.length})` : "Country details"}</strong>${countryDetails}`);
@@ -9364,23 +10159,236 @@
       .on("mousemove", function(event) {
         tooltip.style("left", `${event.clientX + 12}px`).style("top", `${event.clientY - 26}px`);
       })
-      .on("mouseout", function() {
-        d3.select(this)
-          .attr("stroke", "#0b0f19").attr("stroke-width", 1.2)
-          .attr("stroke-opacity", baseStrokeOpacity)
-          .attr("fill-opacity", baseFillOpacity);
-        // hover raised this mark: restore "small marks on top" draw order
-        pointsLayer.selectAll("circle.data-point").sort((a, b) => getRadius(b) - getRadius(a));
-        hideTooltip();
-      });
+      .on("mouseout", clearScatterHover);
 
-    scatterLayout = { rawData, snap, pointPositions, getRadius, clipId };
+    scatterLayout = { rawData, snap, pointPositions, getRadius, clipId, pointsLayer };
     updateScatterSelection();
   }
 
-  renderScatterplot();
-  scatterInitialized = true;
+  // ============================================================================
+  // FIND AUTOCOMPLETE IN CONTROL PANEL (with "(no data this year)" & 4-country lock)
+  // ============================================================================
+  const findInputEl = document.getElementById("scatter-find-input");
+  const findClearBtn = document.getElementById("scatter-find-clear");
+  const findSuggestionsEl = document.getElementById("scatter-find-suggestions");
+  const findLimitAlertEl = document.getElementById("scatter-find-limit-alert");
+  const findWrapEl = document.getElementById("scatter-find-wrap");
+  let findActiveIndex = 0;
 
+  function isCountrySelectionFull() {
+    return uiState.selectedCountries.length >= MAX_SELECTED_COUNTRIES;
+  }
+
+  function syncFindLimitState() {
+    if (!findInputEl || !findLimitAlertEl) return;
+    const full = isCountrySelectionFull();
+    findInputEl.readOnly = full;
+    findInputEl.classList.toggle("is-limit-reached", full);
+    findLimitAlertEl.classList.toggle("visible", full);
+    if (full) {
+      closeFindSuggestions();
+    }
+  }
+
+  function getFindCandidatesForCurrentYear() {
+    const sp = scatterParams();
+    const snap = buildDatasetSnapshot(sp.year, sp.crime, sp.factor);
+
+    const allIsoSet = new Set([
+      ...EU27_ISO3,
+      ...Object.keys(snap),
+      ...chartNames.keys()
+    ]);
+
+    return Array.from(allIsoSet)
+      .map(iso3 => {
+        const sRec = snap[iso3];
+        const name = (sRec && sRec.name) || chartNames.get(iso3) || iso3;
+        const hasDataThisYear = Boolean(
+          sRec &&
+          sRec.hasExactYear &&
+          Number.isFinite(sRec.crime) &&
+          Number.isFinite(sRec.factor)
+        );
+        return { iso3, name, hasDataThisYear };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  function getFilteredFindCandidates() {
+    const query = String(findInputEl.value || "").trim().toLowerCase();
+    const candidates = getFindCandidatesForCurrentYear();
+    if (!query) return candidates;
+    const starts = candidates.filter(c => c.name.toLowerCase().startsWith(query) || c.iso3.toLowerCase().startsWith(query));
+    const contains = candidates.filter(
+      c => !starts.includes(c) && (c.name.toLowerCase().includes(query) || c.iso3.toLowerCase().includes(query))
+    );
+    return [...starts, ...contains];
+  }
+
+  function openFindSuggestions() {
+    if (isCountrySelectionFull()) {
+      syncFindLimitState();
+      return;
+    }
+    renderFindSuggestions();
+    findSuggestionsEl.classList.add("open");
+  }
+
+  function closeFindSuggestions() {
+    findSuggestionsEl.classList.remove("open");
+  }
+
+  function selectCountryFromFind(candidate) {
+    if (!candidate) return;
+    if (isCountrySelectionFull() && !uiState.selectedCountries.includes(candidate.iso3)) {
+      syncFindLimitState();
+      return;
+    }
+    toggleCountrySelection(candidate.iso3, candidate.name);
+    syncFindLimitState();
+    renderFindSuggestions();
+  }
+
+  function renderFindSuggestions() {
+    const val = String(findInputEl.value || "");
+    findClearBtn.classList.toggle("visible", val.length > 0 && !isCountrySelectionFull());
+
+    if (isCountrySelectionFull()) {
+      closeFindSuggestions();
+      return;
+    }
+
+    const list = getFilteredFindCandidates();
+    if (!list.length) {
+      findSuggestionsEl.innerHTML = `<div class="find-empty-msg">No matching country</div>`;
+      return;
+    }
+
+    if (findActiveIndex >= list.length) findActiveIndex = 0;
+    if (findActiveIndex < 0) findActiveIndex = list.length - 1;
+
+    findSuggestionsEl.innerHTML = "";
+    list.forEach((cand, idx) => {
+      const isSel = uiState.selectedCountries.includes(cand.iso3);
+      const item = document.createElement("div");
+      item.className = "find-suggestion-item" + (idx === findActiveIndex ? " active" : "") + (isSel ? " is-selected" : "");
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", isSel ? "true" : "false");
+
+      const leftSpan = document.createElement("span");
+      leftSpan.className = "find-suggestion-name";
+      leftSpan.textContent = cand.name;
+
+      const rightWrap = document.createElement("span");
+      rightWrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+
+      if (isSel) {
+        const selTag = document.createElement("span");
+        selTag.className = "find-selected-tag";
+        selTag.textContent = "✓";
+        rightWrap.appendChild(selTag);
+      }
+
+      if (!cand.hasDataThisYear) {
+        const noDataTag = document.createElement("span");
+        noDataTag.className = "find-no-data-tag";
+        noDataTag.textContent = "(no data this year)";
+        rightWrap.appendChild(noDataTag);
+      }
+
+      item.appendChild(leftSpan);
+      item.appendChild(rightWrap);
+
+      item.addEventListener("mouseenter", () => {
+        findActiveIndex = idx;
+        renderFindSuggestions();
+      });
+      item.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        selectCountryFromFind(cand);
+      });
+
+      findSuggestionsEl.appendChild(item);
+    });
+  }
+
+  findInputEl.addEventListener("focus", () => {
+    if (isCountrySelectionFull()) {
+      syncFindLimitState();
+      return;
+    }
+    findActiveIndex = 0;
+    openFindSuggestions();
+  });
+
+  findInputEl.addEventListener("input", () => {
+    if (isCountrySelectionFull()) {
+      syncFindLimitState();
+      return;
+    }
+    findActiveIndex = 0;
+    openFindSuggestions();
+  });
+
+  findInputEl.addEventListener("keydown", (e) => {
+    if (isCountrySelectionFull()) {
+      if (e.key !== "Escape") {
+        e.preventDefault();
+      }
+      syncFindLimitState();
+      return;
+    }
+
+    const list = getFilteredFindCandidates();
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!findSuggestionsEl.classList.contains("open")) {
+        openFindSuggestions();
+        return;
+      }
+      if (list.length) {
+        findActiveIndex = (findActiveIndex + 1) % list.length;
+        renderFindSuggestions();
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!findSuggestionsEl.classList.contains("open")) {
+        openFindSuggestions();
+        return;
+      }
+      if (list.length) {
+        findActiveIndex = (findActiveIndex - 1 + list.length) % list.length;
+        renderFindSuggestions();
+      }
+    } else if (e.key === "Enter") {
+      if (findSuggestionsEl.classList.contains("open") && list.length) {
+        e.preventDefault();
+        selectCountryFromFind(list[findActiveIndex] || list[0]);
+      }
+    } else if (e.key === "Escape") {
+      if (findSuggestionsEl.classList.contains("open")) {
+        e.stopPropagation();
+        closeFindSuggestions();
+      }
+    }
+  });
+
+  findClearBtn.addEventListener("click", () => {
+    if (isCountrySelectionFull()) return;
+    findInputEl.value = "";
+    findActiveIndex = 0;
+    openFindSuggestions();
+    findInputEl.focus();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!findWrapEl.contains(e.target)) {
+      closeFindSuggestions();
+    }
+  });
+
+  syncFindLimitState();
   // ============================================================================
   // STEP 6: EVENT LISTENERS FOR GLOBAL & SCATTERPLOT CONTROLS
   // ============================================================================
@@ -9414,6 +10422,8 @@
 
   d3.select("#scatter-color-select").on("change", function() {
     scatterState.colorBy = this.value;
+    scatterState.activeRegions.clear();
+    scatterState.activeEurozone.clear();
     renderScatterplot();
   });
 
@@ -9422,26 +10432,11 @@
     renderScatterplot();
   });
 
-  d3.select("#scatter-outlier-toggle").on("click", function() {
-    const active = !d3.select(this).classed("active");
-    d3.select(this).classed("active", active);
-    scatterState.markOutliers = active;
-    uiState.scatterMarkOutliers = active;
-    renderScatterplot();
-  });
-
   d3.select("#lollipop-overall-toggle").on("click", function() {
     const active = !d3.select(this).classed("active");
     d3.select(this).classed("active", active);
     uiState.lollipopOverallMedian = active;
     renderLollipopChart();
-  });
-
-  d3.select("#outlier-toggle").on("click", function() {
-    const active = !d3.select(this).classed("active");
-    d3.select(this).classed("active", active);
-    uiState.markOutliers = active;
-    updateMapColors();
   });
 
   d3.select("#crime-select").on("change", function() {
@@ -9466,7 +10461,6 @@
   });
 
   // ---- Timeline player ----------------------------------------------------
-  // Time between two years while "play" runs (ms) - lower = faster
   const MAP_PLAY_INTERVAL_MS = 600;
   const SCATTER_PLAY_INTERVAL_MS = 600;
   let yearPlayTimer = null;
@@ -9494,7 +10488,6 @@
     }, MAP_PLAY_INTERVAL_MS);
   }
   yearPlayBtn.on("click", () => { yearPlayTimer ? stopYearPlay() : startYearPlay(); });
-  // Grabbing the slider by hand (mouse, touch or keyboard) always stops the animation
   yearSliderNode.addEventListener("pointerdown", stopYearPlay);
   yearSliderNode.addEventListener("keydown", stopYearPlay);
 
@@ -9506,7 +10499,6 @@
   d3.select("#desc-collapse").on("click", () => setDescriptionCollapsed(true));
   d3.select("#desc-expand").on("click", () => setDescriptionCollapsed(false));
 
-  // Esc: first brings back a hidden description panel, otherwise clears the country selection
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     const tag = event.target && event.target.tagName;
@@ -9518,13 +10510,35 @@
     if (uiState.selectedCountries.length) clearSelection();
   });
 
+  function setScatterSync(on) {
+    if (!on) {
+      uiState.scatterYear = uiState.year;
+      uiState.scatterCrimeCategory = uiState.crimeCategory;
+      uiState.scatterFactorKey = uiState.factorKey;
+      d3.select("#scatter-year-slider").property("value", uiState.scatterYear);
+      d3.select("#scatter-year-val").text(uiState.scatterYear);
+      d3.select("#scatter-crime-select").property("value", uiState.scatterCrimeCategory);
+      d3.select("#scatter-factor-select").property("value", uiState.scatterFactorKey);
+    } else {
+      stopScatterPlay();
+    }
+    scatterState.sync = on;
+    d3.select("#scatter-sync-toggle").classed("active", on);
+    d3.select("#scatter-own-controls").style("display", on ? "none" : "flex");
+    d3.select("#scatter-sync-note").style("display", on ? null : "none");
+    renderScatterplot();
+  }
+  d3.select("#scatter-sync-toggle").on("click", function() {
+    setScatterSync(!d3.select(this).classed("active"));
+  });
+
   d3.select("#scatter-year-slider").on("input", function() {
     uiState.scatterYear = Number(this.value);
     d3.select("#scatter-year-val").text(this.value);
     renderScatterplot();
   });
 
-  // ---- Scatterplot timeline player (independent of the main one) ----------
+  // ---- Scatterplot timeline player ----------------------------------------
   let scatterPlayTimer = null;
   const scatterPlayBtn = d3.select("#scatter-year-play");
   const scatterSliderNode = document.getElementById("scatter-year-slider");
