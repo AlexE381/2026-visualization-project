@@ -1,0 +1,30 @@
+const RAW_REGION_JSONL = `
+  {"geo":"Belgium","region":"West"}
+{"geo":"Bulgaria","region":"East"}
+{"geo":"Czechia","region":"East"}
+{"geo":"Denmark","region":"North"}
+{"geo":"Estonia","region":"East"}
+{"geo":"Finland","region":"North"}
+{"geo":"France","region":"West"}
+{"geo":"Croatia","region":"East"}
+{"geo":"Ireland","region":"West"}
+{"geo":"Italy","region":"South"}
+{"geo":"Cyprus","region":"South"}
+{"geo":"Lithuania","region":"East"}
+{"geo":"Latvia","region":"East"}
+{"geo":"Luxembourg","region":"West"}
+{"geo":"Hungary","region":"East"}
+{"geo":"Malta","region":"South"}
+{"geo":"Germany","region":"West"}
+{"geo":"Neatherlands","region":"West"}
+{"geo":"Poland","region":"East"}
+{"geo":"Portugal","region":"South"}
+{"geo":"Austria","region":"West"}
+{"geo":"Romania","region":"East"}
+{"geo":"Greece","region":"South"}
+{"geo":"Slovakia","region":"East"}
+{"geo":"Slovenia","region":"East"}
+{"geo":"Spain","region":"South"}
+{"geo":"Sweden","region":"North"}
+
+  `;
