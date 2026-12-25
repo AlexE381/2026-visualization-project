@@ -86,6 +86,11 @@
 
     /* Switch toggle pill buttons */
     .toggle-wrapper { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-muted); user-select: none; }
+    /* Palette selector folds away smoothly when the 3x3 matrix is shown */
+    #palette-wrapper { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 0.35s ease, margin 0.35s ease, opacity 0.25s ease, visibility 0.35s; }
+    #palette-wrapper > div { min-width: 0; overflow: hidden; white-space: nowrap; }
+    #palette-wrapper.collapsed { grid-template-columns: 0fr; margin-left: -10px; opacity: 0; visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) { #palette-wrapper { transition: none; } }
     .toggle-pill {
       width: 36px; height: 18px; background: var(--toggle-bg); border-radius: 10px;
       position: relative; cursor: pointer; transition: 0.25s;
@@ -851,9 +856,11 @@
         </select>
       </div>
 
-      <div class="toggle-wrapper">
-        <span>Map colours:</span>
-        <select class="select-box map-palette-select" id="palette-select" title="Map color palette and color-blind suitability"></select>
+      <div id="palette-wrapper">
+        <div class="toggle-wrapper">
+          <span>Map colours:</span>
+          <select class="select-box map-palette-select" id="palette-select" title="Map color palette and color-blind suitability"></select>
+        </div>
       </div>
 
       <!-- Scale mode switch: All values vs. scale excluding outliers -->
@@ -1016,7 +1023,7 @@
         <details class="description-accordion">
           <summary>Bicolor &amp; Methodology</summary>
           <div class="accordion-content">
-            <p>When a socioeconomic factor is enabled, countries are classified into a <strong>3×3 percentile matrix</strong> (&lt;34th, 34th–66th, ≥67th percentile) across states with valid data in the selected year with two selectable bicolor scales. All metrics in the Cleveland Dot Plot are normalized on a <strong>0–100 percentile scale</strong> across available EU member states in the selected year.</p>
+            <p>When a socioeconomic factor is enabled, countries are classified into a <strong>3×3 percentile matrix</strong> (&lt;34th, 34th–66th, ≥67th percentile) across states with valid data in the selected year using a colour-blind friendly orange–blue scale (orange: high crime, blue: high factor value, dark brown: both high). All metrics in the Cleveland Dot Plot are normalized on a <strong>0–100 percentile scale</strong> across available EU member states in the selected year.</p>
           </div>
         </details>
 
@@ -1292,10 +1299,6 @@
     { value: "ylorrd", label: "Yellow → Orange → Red" }
   ];
 
-  const BICOLOR_SCALE_OPTIONS = [
-    { value: "yellow_blue", label: "Scale 1: Yellow–Blue × Crime" },
-    { value: "teal_coral", label: "Scale 2: Teal–Coral × Crime" }
-  ];
 
   const CONTRAST_BORDER_COLORS = {
     cividis: "#ff2e93",
@@ -1548,7 +1551,6 @@
     crimeCategory: "Intentional homicide",
     factorKey: "pps",
     paletteKey: "cividis",
-    bicolorScaleKey: "yellow_blue",
     scaleMode: "all",
     hoveredIso3: null,
     lollipopHoverIso3: null,
@@ -1607,16 +1609,16 @@
 
   function syncPaletteDropdownOptions() {
     const select = d3.select("#palette-select");
-    const options = isBivariateMode ? BICOLOR_SCALE_OPTIONS : UNICOLOR_SCALE_OPTIONS;
-    const currentVal = isBivariateMode ? uiState.bicolorScaleKey : uiState.paletteKey;
+    // The 3x3 matrix has a single scale, so the selector applies to the one-variable map only
+    d3.select("#palette-wrapper").classed("collapsed", isBivariateMode);
 
     select.selectAll("option")
-      .data(options, d => d.value)
+      .data(UNICOLOR_SCALE_OPTIONS, d => d.value)
       .join("option")
       .attr("value", d => d.value)
       .text(d => d.label);
 
-    select.property("value", currentVal);
+    select.property("value", uiState.paletteKey);
   }
 
   function updateGradientBar() {
@@ -1700,22 +1702,13 @@
     };
   }
 
-  const BICOLOR_PALETTES = {
-    yellow_blue: [
-      ["#e2e8f0", "#fef08a", "#facc15"],
-      ["#60a5fa", "#7dd3fc", "#84cc16"],
-      ["#1d4ed8", "#0d9488", "#15803d"]
-    ],
-    teal_coral: [
-      ["#e2e8f0", "#fed7aa", "#fb923c"],
-      ["#2dd4bf", "#bae6fd", "#f472b6"],
-      ["#0f766e", "#6366f1", "#be185d"]
-    ]
-  };
-
-  function getActiveBicolorMatrix() {
-    return BICOLOR_PALETTES[uiState.bicolorScaleKey] || BICOLOR_PALETTES.yellow_blue;
-  }
+  // Colour-blind friendly orange-blue matrix: [crime level][factor level], low to high.
+  // Orange = high crime, blue = high factor, dark brown = both high.
+  const BIVARIATE_MATRIX = [
+    ["#f2f2f2", "#97c1e7", "#2f8fd8"],
+    ["#f5c097", "#9e8e8b", "#4d5d79"],
+    ["#f08a24", "#995829", "#4a2a20"]
+  ];
 
   // 0 = low, 1 = medium, 2 = high
   function bivariateBin(pct) {
@@ -1723,18 +1716,16 @@
   }
 
   function getBivariateColor(crimePct, factorPct) {
-    const palette = getActiveBicolorMatrix();
-    return palette[bivariateBin(crimePct)][bivariateBin(factorPct)];
+    return BIVARIATE_MATRIX[bivariateBin(crimePct)][bivariateBin(factorPct)];
   }
 
   function syncBivariateLegendCells() {
-    const palette = getActiveBicolorMatrix();
     const rects = d3.selectAll("#bivariate-matrix-cells rect").nodes();
     rects.forEach((el, idx) => {
       const svgRow = Math.floor(idx / 3);
       const col = idx % 3;
       const r = 2 - svgRow;
-      d3.select(el).attr("fill", palette[r][col]);
+      d3.select(el).attr("fill", BIVARIATE_MATRIX[r][col]);
     });
 
     // Name the factor in the right-hand corner label
@@ -4069,11 +4060,7 @@
   //    global controls, timelines, sync, description panel
   // ============================================================================
   d3.select("#palette-select").on("change", function() {
-    if (isBivariateMode) {
-      uiState.bicolorScaleKey = this.value;
-    } else {
-      uiState.paletteKey = this.value;
-    }
+    uiState.paletteKey = this.value;
     updateMapColors();
   });
 
