@@ -86,11 +86,8 @@
 
     /* Switch toggle pill buttons */
     .toggle-wrapper { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-muted); user-select: none; }
-    /* Palette selector folds away smoothly when the 3x3 matrix is shown */
-    #palette-wrapper { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 0.35s ease, margin 0.35s ease, opacity 0.25s ease, visibility 0.35s; }
-    #palette-wrapper > div { min-width: 0; overflow: hidden; white-space: nowrap; }
-    #palette-wrapper.collapsed { grid-template-columns: 0fr; margin-left: -10px; opacity: 0; visibility: hidden; }
-    @media (prefers-reduced-motion: reduce) { #palette-wrapper { transition: none; } }
+    /* Compact palette selector in the map header; negative margin keeps the header height unchanged */
+    .map-card-header-right .map-palette-select { height: 20px; margin: -3px 0; padding: 0 4px; font-size: 11px; max-width: 170px; }
     .toggle-pill {
       width: 36px; height: 18px; background: var(--toggle-bg); border-radius: 10px;
       position: relative; cursor: pointer; transition: 0.25s;
@@ -403,7 +400,6 @@
     .source-list a { color: var(--accent-blue); }
     /* keep the top bar on one row on laptop screens */
     #top-header-bar #factor-select { width: 190px; min-width: 0; }
-    #top-header-bar #palette-select { width: 214px; min-width: 0; }
 
     /* Layout variants */
     .dashboard-container { transition: grid-template-columns 0.25s ease; }
@@ -856,13 +852,6 @@
         </select>
       </div>
 
-      <div id="palette-wrapper">
-        <div class="toggle-wrapper">
-          <span>Map colours:</span>
-          <select class="select-box map-palette-select" id="palette-select" title="Map color palette and color-blind suitability"></select>
-        </div>
-      </div>
-
       <!-- Scale mode switch: All values vs. scale excluding outliers -->
       <div class="toggle-wrapper" id="scale-mode-wrapper">
         <span>Scale:</span>
@@ -886,6 +875,7 @@
     <div class="card-title">
       <span id="map-subtitle">Choropleth Map: Standardized Crime Rate by Country</span>
       <div class="map-card-header-right">
+        <select class="select-box map-palette-select" id="palette-select" title="Map colours and color-blind suitability" aria-label="Map colours"></select>
       </div>
     </div>
 
@@ -1610,7 +1600,7 @@
   function syncPaletteDropdownOptions() {
     const select = d3.select("#palette-select");
     // The 3x3 matrix has a single scale, so the selector applies to the one-variable map only
-    d3.select("#palette-wrapper").classed("collapsed", isBivariateMode);
+    select.style("visibility", isBivariateMode ? "hidden" : "visible");
 
     select.selectAll("option")
       .data(UNICOLOR_SCALE_OPTIONS, d => d.value)
