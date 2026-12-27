@@ -578,12 +578,6 @@
       color: var(--text-muted);
     }
     .scatter-legend-title { font-weight: 700; color: var(--text-main); }
-    .find-input.is-limit-reached {
-      background: #171926;
-      border-color: rgba(250, 204, 21, 0.55);
-      color: #94a3b8;
-      cursor: not-allowed;
-    }
     .find-limit-alert {
       margin-top: 6px;
       padding: 7px 9px;
@@ -831,8 +825,8 @@
       <div class="timeline-slider">
         <button class="play-btn" id="year-play" type="button" title="Play timeline">▶</button>
         <span>2008</span>
-        <input type="range" id="year-slider" min="2008" max="2024" value="2022">
-        <strong id="year-val" style="color:var(--accent-red)">2022</strong>
+        <input type="range" id="year-slider" min="2008" max="2024" value="2024">
+        <strong id="year-val" style="color:var(--accent-red)">2024</strong>
         <span>2024</span>
       </div>
 
@@ -855,9 +849,9 @@
       <!-- Scale mode switch: All values vs. scale excluding outliers -->
       <div class="toggle-wrapper" id="scale-mode-wrapper">
         <span>Scale:</span>
-        <div class="segmented-control" id="map-scale-segmented" title="Choose whether color scale and Cleveland percentiles exclude outliers">
-          <button class="seg-btn active" data-scale-mode="all">All</button>
-          <button class="seg-btn" data-scale-mode="excl-outliers">Excl. outliers</button>
+        <div class="segmented-control" id="map-scale-segmented" title="All: the map colour range uses every value.&#10;Excl. outliers: unusually extreme values do not stretch the map colour range or the Cleveland plot percentiles, so differences between the other countries are easier to see. Outliers stay visible: on the map they get the darkest (above average) or lightest (below average) shade.">
+          <button class="seg-btn" data-scale-mode="all">All</button>
+          <button class="seg-btn active" data-scale-mode="excl-outliers">Excl. outliers</button>
         </div>
       </div>
 
@@ -999,7 +993,7 @@
         <details class="description-accordion description-warning">
           <summary>⚠️ Police-recorded crimes: important when comparing</summary>
           <div class="accordion-content">
-            <p><strong>Note when comparing:</strong> A <strong>higher crime number on the graph does not necessarily mean a more dangerous country.</strong> It often indicates, rather, a <strong>high level of trust in the police</strong>, <strong>stricter laws</strong> (which define more acts as crimes), and a <strong>more effective crime reporting system.</strong> While differences in <strong>property and sex crimes</strong> are due to methodological factors, the category <strong>“Intentional homicide”</strong> is an exception. Given the seriousness of the crime and the presence of a victim, the reporting rate across the EU is nearly 100 percent, and the data are <strong>directly comparable across countries.</strong></p>
+            <p><strong>Note when comparing:</strong> A <strong>higher crime number on the graph does not necessarily mean a more dangerous country.</strong> It often indicates, rather, a <strong>high level of trust in the police</strong>, <strong>stricter laws</strong> (which define more acts as crimes), and a <strong>more effective crime reporting system.</strong> While differences in <strong>property and sex crimes</strong> are partly due to methodological factors, the category <strong>“Intentional homicide”</strong> is an exception. Given the seriousness of the crime and the presence of a victim, the reporting rate across the EU is nearly 100 percent, and the data are <strong>more comparable across countries then other crime categories.</strong></p>
           </div>
         </details>
 
@@ -1079,8 +1073,8 @@
           <div class="timeline-slider">
             <button class="play-btn" id="scatter-year-play" type="button" title="Play timeline">▶</button>
             <span>2008</span>
-            <input type="range" id="scatter-year-slider" min="2008" max="2024" value="2022">
-            <strong id="scatter-year-val" style="color:var(--accent-red)">2022</strong>
+            <input type="range" id="scatter-year-slider" min="2008" max="2024" value="2024">
+            <strong id="scatter-year-val" style="color:var(--accent-red)">2024</strong>
             <span>2024</span>
           </div>
           <select class="select-box" id="scatter-crime-select">
@@ -1537,14 +1531,14 @@
 
   const MAX_SELECTED_COUNTRIES = 4;
   const uiState = {
-    year: 2022,
+    year: 2024,
     crimeCategory: "Intentional homicide",
     factorKey: "pps",
     paletteKey: "cividis",
-    scaleMode: "all",
+    scaleMode: "excl-outliers",
     hoveredIso3: null,
     lollipopHoverIso3: null,
-    scatterYear: 2022,
+    scatterYear: 2024,
     scatterCrimeCategory: "Intentional homicide",
     scatterFactorKey: "pps",
     selectedCountries: [],
@@ -1863,7 +1857,7 @@
   // Draws 0-2 stars centred on (0,0); dark outline keeps them readable on light fills
   function drawOutlierStars(g, kinds, size) {
     const d = d3.symbol().type(d3.symbolStar).size(size)();
-    const step = Math.sqrt(size) * 1.5;
+    const step = Math.sqrt(size) * 1.8 + 2.5;   // star width + outlines + small gap
     kinds.forEach((kind, i) => {
       const star = g.append("g").attr("class", "outlier-mark")
         .attr("transform", `translate(${(i - (kinds.length - 1) / 2) * step},0)`);
@@ -1906,7 +1900,7 @@
     insets.forEach(({ iso3, box }) => {
       const kinds = outlierKinds(countryDataset[iso3]);
       if (kinds.length) {
-        drawOutlierStars(insetLayer.append("g").attr("transform", `translate(${box.x + box.w - 14},${box.y + 12})`), kinds, kinds.length > 1 ? 40 : 60);
+        drawOutlierStars(insetLayer.append("g").attr("transform", `translate(${box.x + box.w - (kinds.length > 1 ? 15 : 14)},${box.y + 12})`), kinds, kinds.length > 1 ? 40 : 60);
       }
     });
   }
@@ -2461,7 +2455,7 @@
 
       const kinds = outlierKinds(d);
       if (kinds.length) {
-        drawOutlierStars(rowG.append("g").attr("transform", `translate(${kinds.length > 1 ? 11 : 8},${yCenter})`), kinds, kinds.length > 1 ? 34 : 46);
+        drawOutlierStars(rowG.append("g").attr("transform", `translate(${kinds.length > 1 ? 13 : 8},${yCenter})`), kinds, kinds.length > 1 ? 34 : 46);
       }
 
       rowG.append("text")
@@ -3835,16 +3829,32 @@
     return uiState.selectedCountries.length >= MAX_SELECTED_COUNTRIES;
   }
 
+  // The limit warning appears only on hover (when 4 are selected) or briefly after trying to add a 5th.
+  const findBoxEl = findWrapEl.closest(".control-group-box");
+  let findHovered = false;
+  let findBlockedTimer = null;
+
   function syncFindLimitState() {
-    if (!findInputEl || !findLimitAlertEl) return;
     const full = isCountrySelectionFull();
-    findInputEl.readOnly = full;
-    findInputEl.classList.toggle("is-limit-reached", full);
-    findLimitAlertEl.classList.toggle("visible", full);
-    if (full) {
-      closeFindSuggestions();
+    if (!full) {
+      clearTimeout(findBlockedTimer);
+      findBlockedTimer = null;
     }
+    findLimitAlertEl.classList.toggle("visible", full && (findHovered || findBlockedTimer !== null));
   }
+
+  function showFindLimitWarning() {
+    clearTimeout(findBlockedTimer);
+    findBlockedTimer = setTimeout(() => {
+      findBlockedTimer = null;
+      syncFindLimitState();
+    }, 4000);
+    closeFindSuggestions();
+    syncFindLimitState();
+  }
+
+  findBoxEl.addEventListener("mouseenter", () => { findHovered = true; syncFindLimitState(); });
+  findBoxEl.addEventListener("mouseleave", () => { findHovered = false; syncFindLimitState(); });
 
   function getFindCandidatesForCurrentYear() {
     const sp = scatterParams();
@@ -3883,10 +3893,6 @@
   }
 
   function openFindSuggestions() {
-    if (isCountrySelectionFull()) {
-      syncFindLimitState();
-      return;
-    }
     renderFindSuggestions();
     findSuggestionsEl.classList.add("open");
   }
@@ -3898,22 +3904,19 @@
   function selectCountryFromFind(candidate) {
     if (!candidate) return;
     if (isCountrySelectionFull() && !uiState.selectedCountries.includes(candidate.iso3)) {
-      syncFindLimitState();
+      showFindLimitWarning();
       return;
     }
     toggleCountrySelection(candidate.iso3, candidate.name);
-    syncFindLimitState();
+    findInputEl.value = "";
+    findActiveIndex = 0;
+    closeFindSuggestions();
     renderFindSuggestions();
   }
 
   function renderFindSuggestions() {
     const val = String(findInputEl.value || "");
-    findClearBtn.classList.toggle("visible", val.length > 0 && !isCountrySelectionFull());
-
-    if (isCountrySelectionFull()) {
-      closeFindSuggestions();
-      return;
-    }
+    findClearBtn.classList.toggle("visible", val.length > 0);
 
     const list = getFilteredFindCandidates();
     if (!list.length) {
@@ -3969,33 +3972,14 @@
     });
   }
 
-  findInputEl.addEventListener("focus", () => {
-    if (isCountrySelectionFull()) {
-      syncFindLimitState();
-      return;
-    }
-    findActiveIndex = 0;
-    openFindSuggestions();
-  });
-
-  findInputEl.addEventListener("input", () => {
-    if (isCountrySelectionFull()) {
-      syncFindLimitState();
-      return;
-    }
-    findActiveIndex = 0;
-    openFindSuggestions();
+  ["focus", "click", "input"].forEach(type => {
+    findInputEl.addEventListener(type, () => {
+      findActiveIndex = 0;
+      openFindSuggestions();
+    });
   });
 
   findInputEl.addEventListener("keydown", (e) => {
-    if (isCountrySelectionFull()) {
-      if (e.key !== "Escape") {
-        e.preventDefault();
-      }
-      syncFindLimitState();
-      return;
-    }
-
     const list = getFilteredFindCandidates();
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -4031,7 +4015,6 @@
   });
 
   findClearBtn.addEventListener("click", () => {
-    if (isCountrySelectionFull()) return;
     findInputEl.value = "";
     findActiveIndex = 0;
     openFindSuggestions();
