@@ -1192,12 +1192,28 @@
     tooltip.style("display", "none");
   }
 
+  // Place the tooltip next to the cursor; flip or clamp it so it stays inside the window
+  function positionTooltip(event) {
+    const node = tooltip.node();
+    const gap = 12, edge = 8;
+    // Measure away from the edge, otherwise the box gets squeezed and reports a wrong width
+    node.style.left = "0px";
+    node.style.top = "0px";
+    const w = node.offsetWidth, h = node.offsetHeight;
+    const viewW = document.documentElement.clientWidth;
+    const viewH = document.documentElement.clientHeight;
+    let x = event.clientX + gap;
+    if (x + w > viewW - edge) x = event.clientX - gap - w;
+    const y = Math.min(event.clientY - 26, viewH - h - edge);
+    node.style.left = `${Math.max(edge, x)}px`;
+    node.style.top = `${Math.max(edge, y)}px`;
+  }
+
   function showTooltipAt(event, html) {
     tooltip
       .style("display", "block")
-      .html(html)
-      .style("left", `${event.clientX + 12}px`)
-      .style("top", `${event.clientY - 26}px`);
+      .html(html);
+    positionTooltip(event);
   }
 
   // Safety guard so tooltips never stay stuck when cursor leaves interactive zones or window
@@ -2864,9 +2880,7 @@
       );
       root = node.querySelector('.trend-tip');
     }
-    tooltip.style('display', 'block')
-      .style('left', `${event.clientX + 12}px`)
-      .style('top', `${event.clientY - 26}px`);
+    tooltip.style('display', 'block');
 
     root.firstChild.textContent = `${chartMetricLabel(m)} (${year})`;
     const box = root.lastChild;
@@ -2902,6 +2916,8 @@
       el.style.transition = 'transform 0.22s ease';
       el.style.transform = 'translateY(0)';
     });
+    // Position last, once the rows are filled and the final size is known
+    positionTooltip(event);
   }
 
   function updateTrendChart(codes = uiState.selectedCountries) {
@@ -3806,7 +3822,7 @@
         showTooltipAt(event, `<strong>${overlappingCountries.length > 1 ? `Overlapping countries (${overlappingCountries.length})` : "Country details"}</strong>${countryDetails}`);
       })
       .on("mousemove", function(event) {
-        tooltip.style("left", `${event.clientX + 12}px`).style("top", `${event.clientY - 26}px`);
+        positionTooltip(event);
       })
       .on("mouseout", clearScatterHover);
 
