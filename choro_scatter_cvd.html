@@ -1737,7 +1737,7 @@
   function highlightLegendCell() {
     const info = countryDataset[uiState.hoveredIso3];
     const show = isBivariateMode && info
-      && Number.isFinite(info.crimePercentile) && Number.isFinite(info.factorPercentile);
+      && Number.isFinite(info.val) && Number.isFinite(info.factor);
     const box = d3.select("#bivariate-cell-highlight").style("display", show ? null : "none");
     if (show) {
       box.attr("x", bivariateBin(info.factorPercentile) * 20)
@@ -2011,7 +2011,7 @@
     if (!isBivariateMode) return `${head}<br/>Rate: ${fmtMetric("crime", info.val)} / 100k inhab.`;
 
     const row = (title, key, pct, value) => {
-      const level = Number.isFinite(pct) ? ["Low", "Medium", "High"][bivariateBin(pct)] : "No data";
+      const level = Number.isFinite(value) ? ["Low", "Medium", "High"][bivariateBin(pct)] : "No data";
       const detail = Number.isFinite(value) ? ` <span style="color:#94a3b8;">(${fmtMetric(key, value)})</span>` : "";
       return `<br/>${title}: <strong>${level}</strong>${detail}`;
     };
@@ -2063,7 +2063,8 @@
       .attr("fill", d => {
         const iso3 = d._iso3 || resolveFeatureIso3(d);
         const info = countryDataset[iso3];
-        if (!info || !Number.isFinite(info.val)) return isInset ? MISSING_FILL_INSET : MISSING_DATA_COLOR;
+        const missing = !info || !Number.isFinite(info.val) || (isBivariateMode && !Number.isFinite(info.factor));
+        if (missing) return isInset ? MISSING_FILL_INSET : MISSING_DATA_COLOR;
         return isBivariateMode
           ? getBivariateColor(info.crimePercentile, info.factorPercentile)
           : colorForRecord(info.val, info.isOutlierCrime);
