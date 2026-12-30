@@ -3341,15 +3341,15 @@
   }
 
   const SCATTER_COLORS = {
-    euro: "#56B4E9",
-    nonEuro: "#E69F00",
+    euro: "#9d75fa",
+    nonEuro: "#f75c5c",
     uniform: "#cbd5e1"
   };
   const REGION_DEFS = [
-    { key: "West",  label: "Western Europe",  color: "#56B4E9" },
-    { key: "North", label: "Northern Europe", color: "#009E73" },
-    { key: "South", label: "Southern Europe", color: "#E69F00" },
-    { key: "East",  label: "Eastern Europe",  color: "#CC79A7" }
+    { key: "West",  label: "Western Europe",  color: "#9d75fa" },
+    { key: "North", label: "Northern Europe", color: "#bcc152" },
+    { key: "South", label: "Southern Europe", color: "#f75c5c" },
+    { key: "East",  label: "Eastern Europe",  color: "#14a092" }
   ];
   const EUROZONE_DEFS = [
     { key: "euro",     label: "Eurozone Member (filled)", color: SCATTER_COLORS.euro,    hollow: false },
@@ -3496,7 +3496,7 @@
     sel
       .attr("r", d => getRadius(d) - (scatterPointIsHollow(d) ? 1 : 0))
       .attr("fill", scatterPointColor)
-      .attr("fill-opacity", d => scatterPointIsHollow(d) ? 0 : (scatterPointIsDimmed(d) ? 0.12 : (scatterPointIsHighlighted(d) ? 0.92 : 0.7)))
+      .attr("fill-opacity", d => scatterPointIsHollow(d) ? 0 : (scatterPointIsDimmed(d) ? 0.12 : (scatterPointIsHighlighted(d) ? 1 : 0.9)))
       .attr("stroke", d => scatterPointIsHollow(d) ? scatterPointColor(d) : "#0b0f19")
       .attr("stroke-width", d => scatterPointIsHollow(d) ? 2.6 : 1.2)
       .attr("stroke-opacity", d => scatterPointIsDimmed(d) ? 0.28 : 1)
