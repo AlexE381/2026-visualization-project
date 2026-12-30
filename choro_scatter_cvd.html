@@ -803,6 +803,9 @@
       font-size: 12px; pointer-events: none; z-index: 1000;
       box-shadow: 0 4px 14px rgba(0,0,0,0.6); color: var(--text-main);
     }
+    /* Dark scrollbars (Chrome/Edge would otherwise draw light ones) */
+    :root { color-scheme: dark; }
+    * { scrollbar-color: #3a4a66 transparent; scrollbar-width: thin; }
   </style>
 </head>
 <body>
@@ -826,8 +829,7 @@
         <button class="play-btn" id="year-play" type="button" title="Play timeline">▶</button>
         <span>2008</span>
         <input type="range" id="year-slider" min="2008" max="2024" value="2024">
-        <strong id="year-val" style="color:var(--accent-red)">2024</strong>
-        <span>2024</span>
+        <span id="year-val" style="font-variant-numeric:tabular-nums">2024</span>
       </div>
 
       <!-- 13 Eurostat crime categories -->
@@ -1078,8 +1080,7 @@
             <button class="play-btn" id="scatter-year-play" type="button" title="Play timeline">▶</button>
             <span>2008</span>
             <input type="range" id="scatter-year-slider" min="2008" max="2024" value="2024">
-            <strong id="scatter-year-val" style="color:var(--accent-red)">2024</strong>
-            <span>2024</span>
+            <span id="scatter-year-val" style="font-variant-numeric:tabular-nums">2024</span>
           </div>
           <select class="select-box" id="scatter-crime-select">
           </select>
