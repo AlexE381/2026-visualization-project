@@ -1152,7 +1152,6 @@
         <select class="select-box" id="scatter-color-select" style="width:100%; max-width:100%;">
           <option value="regions" selected>Geographical regions</option>
           <option value="eurozone">Eurozone</option>
-          <option value="none">None (Uniform)</option>
         </select>
         <label class="checkbox-row" style="margin-top:4px;">
           <input type="checkbox" id="chk-pop-size" checked>
@@ -3342,8 +3341,9 @@
   }
 
   const SCATTER_COLORS = {
-    euro: "#9d75fa",
-    nonEuro: "#f75c5c",
+    euro: "#eef2f7",
+    nonEuro: "#43516b",       // dark fill, set off by a light outline
+    nonEuroStroke: "#aab6c9",
     uniform: "#cbd5e1"
   };
   const REGION_DEFS = [
@@ -3353,8 +3353,8 @@
     { key: "East",  label: "Eastern Europe",  color: "#14a092" }
   ];
   const EUROZONE_DEFS = [
-    { key: "euro",     label: "Eurozone Member (filled)", color: SCATTER_COLORS.euro,    hollow: false },
-    { key: "non_euro", label: "Non-Eurozone (hollow)",      color: SCATTER_COLORS.nonEuro, hollow: true }
+    { key: "euro",     label: "Eurozone Member (light)", color: SCATTER_COLORS.euro,    hollow: false },
+    { key: "non_euro", label: "Non-Eurozone (dark)",      color: SCATTER_COLORS.nonEuro, hollow: true }
   ];
   const regionColors = Object.fromEntries(REGION_DEFS.map(r => [r.key, r.color]));
 
@@ -3495,11 +3495,11 @@
 
   function styleScatterDots(sel, getRadius) {
     sel
-      .attr("r", d => getRadius(d) - (scatterPointIsHollow(d) ? 1 : 0))
+      .attr("r", getRadius)
       .attr("fill", scatterPointColor)
-      .attr("fill-opacity", d => scatterPointIsHollow(d) ? 0 : (scatterPointIsDimmed(d) ? 0.12 : (scatterPointIsHighlighted(d) ? 1 : 0.9)))
-      .attr("stroke", d => scatterPointIsHollow(d) ? scatterPointColor(d) : "#0b0f19")
-      .attr("stroke-width", d => scatterPointIsHollow(d) ? 2.6 : 1.2)
+      .attr("fill-opacity", d => (scatterPointIsDimmed(d) ? 0.12 : (scatterPointIsHighlighted(d) ? 1 : 0.9)))
+      .attr("stroke", d => scatterPointIsHollow(d) ? SCATTER_COLORS.nonEuroStroke : "#0b0f19")
+      .attr("stroke-width", d => scatterPointIsHollow(d) ? 1.6 : 1.2)
       .attr("stroke-opacity", d => scatterPointIsDimmed(d) ? 0.28 : 1)
       .style("pointer-events", "all");
   }
@@ -3556,7 +3556,7 @@
   function legendDot(svgSel, color, hollow) {
     const c = svgSel.append("circle");
     if (hollow) {
-      c.attr("r", 4.1).attr("fill", color).attr("fill-opacity", 0).attr("stroke", color).attr("stroke-width", 2.4);
+      c.attr("r", 4.8).attr("fill", color).attr("stroke", SCATTER_COLORS.nonEuroStroke).attr("stroke-width", 1.6);
     } else {
       c.attr("r", 5).attr("fill", color).attr("stroke", "#0b0f19").attr("stroke-width", 1);
     }
@@ -3633,8 +3633,9 @@
       const item = host.append("span").attr("class", "size-legend-item");
       item.append("svg").attr("width", box).attr("height", box).attr("viewBox", `${-box / 2} ${-box / 2} ${box} ${box}`)
         .append("circle").attr("r", r)
-        .attr("fill", "#cbd5e1").attr("fill-opacity", 0.12)
-        .attr("stroke", "#cbd5e1").attr("stroke-width", 1.4);
+        .attr("fill", "none")
+        .attr("stroke", "#cbd5e1").attr("stroke-width", 1.8).attr("stroke-linecap", "round")
+        .attr("stroke-dasharray", "0.1 3.4");   // dotted = size reference only, not a data point
       item.append("span").text(`${v} M`);
     });
   }
@@ -3800,11 +3801,11 @@
         hoverLayer.selectAll("*").remove();
         const hoverPos = pointPositions.get(d);
         if (hoverPos) {
-          const hollow = scatterPointIsHollow(d);
+
           hoverLayer.append("circle")
-            .attr("cx", hoverPos.x).attr("cy", hoverPos.y).attr("r", getRadius(d) - (hollow ? 1 : 0))
-            .attr("fill", hollow ? "none" : scatterPointColor(d)).attr("fill-opacity", 1)
-            .attr("stroke", "#ffffff").attr("stroke-width", hollow ? 3 : 2.4);
+            .attr("cx", hoverPos.x).attr("cy", hoverPos.y).attr("r", getRadius(d))
+            .attr("fill", scatterPointColor(d)).attr("fill-opacity", 1)
+            .attr("stroke", "#ffffff").attr("stroke-width", 2.4);
         }
 
         const hp = pointPositions.get(d);
