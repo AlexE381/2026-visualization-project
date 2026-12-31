@@ -3984,7 +3984,8 @@
 
       item.addEventListener("mouseenter", () => {
         findActiveIndex = idx;
-        renderFindSuggestions();
+        // Only move the highlight: rebuilding the list here would replace the item under the cursor
+        findSuggestionsEl.querySelectorAll(".find-suggestion-item").forEach(el => el.classList.toggle("active", el === item));
       });
       item.addEventListener("mousedown", (e) => {
         e.preventDefault();
